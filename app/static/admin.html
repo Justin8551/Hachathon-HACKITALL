@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cele trei chei · admin</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 16px; margin: 18px 0 8px; color: #bbb; }
+  .bara { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input { padding: 8px; border-radius: 6px; border: 1px solid #444; background: #000; color: #eee; }
+  button { padding: 8px 12px; border-radius: 6px; border: 0; background: #3b82f6; color: white; cursor: pointer; }
+  button.sec { background: #333; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border-bottom: 1px solid #2a2a2a; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: #999; font-weight: 500; }
+  .pill { padding: 2px 8px; border-radius: 10px; font-size: 13px; }
+  .gri { background: #555; } .partial { background: #b7791f; } .deplin { background: #2f855a; } .respins { background: #c53030; }
+  .rosu { color: #fc8181; } .verde { color: #68d391; } .mono { font-family: ui-monospace, monospace; font-size: 13px; }
+  #mesaj { min-height: 20px; }
+</style>
+</head>
+<body>
+<h1>Admin · ziua <span id="zi">0</span> · motor <span id="motor">?</span></h1>
+<div class="bara">
+  <input id="token" type="password" placeholder="ADMIN_TOKEN din .env">
+  <button class="sec" onclick="salveazaToken()">Salvează tokenul</button>
+  <button class="sec" onclick="actiune('/admin/recalculeaza')">Recalculează acum</button>
+  <button class="sec" onclick="if(confirm('Ștergi TOATE datele (telefoane, întâlniri, jurnal) și pornești de la ziua 0?')) actiune('/admin/reset_complet')">Resetare completă</button>
+  <span id="mesaj"></span>
+</div>
+
+<h2>Telefoane</h2>
+<div class="bara" style="margin-bottom:6px">
+  <button onclick="pornesteProvocare()">Provocare manuală (rezervă) pentru cele bifate</button>
+  <span class="mic" style="color:#999">Provocările pornesc singure.</span> <span id="provocari" class="mono"></span>
+</div>
+<table><thead><tr><th></th><th>Nume</th><th>Id</th><th>Status</th><th>Buletin</th><th>Întâlniri</th><th></th></tr></thead>
+<tbody id="telefoane"></tbody></table>
+
+<h2>Decizii (ultimele 50)</h2>
+<table><thead><tr><th>Ora</th><th>Zi</th><th>Cod</th><th>Subiect</th><th>Detalii</th></tr></thead>
+<tbody id="decizii"></tbody></table>
+
+<script>
+let token = "";
+const bifate = new Set();
+function bifeaza(id, on) { on ? bifate.add(id) : bifate.delete(id); }
+async function pornesteProvocare() {
+  if (bifate.size < 2) { arata("Bifează cel puțin două telefoane.", "rosu"); return; }
+  await actiune("/admin/provocare", { grup: [...bifate] });
+  bifate.clear();
+}
+try { token = localStorage.getItem("adminToken") || ""; } catch (e) {}
+document.getElementById("token").value = token;
+
+function salveazaToken() {
+  token = document.getElementById("token").value;
+  try { localStorage.setItem("adminToken", token); } catch (e) {}
+  arata("Token salvat.");
+}
+function arata(t, cls) { const m = document.getElementById("mesaj"); m.textContent = t; m.className = cls || ""; }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+async function actiune(cale, corp) {
+  const r = await fetch(cale, { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Token": token },
+                                body: JSON.stringify(corp || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { arata(j.detail || "eroare", "rosu"); return; }
+  if (j.motor) document.getElementById("motor").textContent = j.motor;
+  arata("Gata.", "verde"); incarca();
+}
+
+async function incarca() {
+  try {
+    const [tel, dec] = await Promise.all([fetch("/admin/telefoane.json").then((r) => r.json()),
+                                          fetch("/admin/decizii.json").then((r) => r.json())]);
+    document.getElementById("telefoane").innerHTML = tel.map((t) => `
+      <tr><td><input type="checkbox" ${bifate.has(t.id) ? "checked" : ""} onchange="bifeaza('${esc(t.id)}', this.checked)"></td>
+      <td>${esc(t.label)}</td><td class="mono">${esc(t.id)}</td>
+      <td><span class="pill ${esc(t.status)}">${esc(t.status)}${t.radacina ? " · rădăcină" : ""}</span></td>
+      <td>${t.buletin ? "da" : "nu (naș)"}</td><td>${t.intalniri}</td>
+      <td><button class="sec" onclick="actiune('/admin/radacina', {telefon_id: '${esc(t.id)}', radacina: ${!t.radacina}})">
+        ${t.radacina ? "scoate rădăcina" : "fă rădăcină"}</button></td></tr>`).join("");
+    document.getElementById("decizii").innerHTML = dec.map((d) => {
+      const cls = /RESPINS|ESUATA|INVALIDA|HONEYPOT|TOO_FAST/.test(d.cod) ? "rosu" : /ACCEPTAT|DEPLIN|RADACINA|PARTIAL|TRECUTA|SEMNATA/.test(d.cod) ? "verde" : "";
+      return `<tr><td class="mono">${esc(d.ts.slice(11))}</td><td>${d.zi}</td><td class="mono ${cls}">${esc(d.cod)}</td>
+              <td class="mono">${esc(d.subiect)}</td><td class="mono">${esc(d.detalii)}</td></tr>`;
+    }).join("");
+    const pr = await fetch("/admin/provocari.json").then((r) => r.json());
+    const acum = Date.now() / 1000;
+    document.getElementById("provocari").innerHTML = pr.slice(0, 3).map((p) =>
+      `${esc(p.grup.join("+"))}: <span class="${p.stare === "trecuta" ? "verde" : p.stare === "esuata" ? "rosu" : ""}">${
+        p.stare === "activa" ? Math.max(0, Math.round(p.termen - acum)) + " s rămase" : esc(p.stare)}</span>`).join(" · ");
+    const h = await fetch("/health").then((r) => r.json());
+    document.getElementById("zi").textContent = h.zi;
+    document.getElementById("motor").textContent = h.motor;
+  } catch (e) { arata("Serverul nu răspunde", "rosu"); }
+}
+incarca();
+setInterval(incarca, 2000);
+</script>
+</body>
+</html>

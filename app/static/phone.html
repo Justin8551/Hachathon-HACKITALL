@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cele trei chei · telefon</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; max-width: 480px; margin: auto; }
+  h1 { font-size: 20px; margin: 4px 0 12px; }
+  .card { background: #1c1c1c; border: 1px solid #333; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .status { font-size: 28px; font-weight: 600; text-align: center; padding: 18px; border-radius: 12px; }
+  .gri { background: #555; } .partial { background: #b7791f; } .deplin { background: #2f855a; } .respins { background: #c53030; }
+  button { width: 100%; font-size: 18px; padding: 14px; margin: 6px 0; border-radius: 10px; border: 0; background: #3b82f6; color: white; }
+  button.sec { background: #333; }
+  input[type=text] { width: 100%; font-size: 18px; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #000; color: #eee; box-sizing: border-box; }
+  .mic { color: #aaa; font-size: 14px; }
+  .ascuns { position: absolute; left: -9999px; }
+  #qr { background: white; padding: 12px; display: inline-block; border-radius: 8px; }
+  #mesaj { min-height: 22px; font-size: 16px; }
+  .ok { color: #68d391; } .err { color: #fc8181; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Cele trei chei</h1>
+
+<div id="eroare-securitate" class="card err" hidden>
+  Pagina trebuie deschisă prin HTTPS (tunel), altfel telefonul nu permite criptografia și camera.
+</div>
+
+<!-- Înscriere -->
+<div id="ecran-inscriere" class="card" hidden>
+  <p>Telefonul își face o cheie secretă, care nu-l părăsește niciodată.</p>
+  <input id="label" type="text" placeholder="Numele tău (scurt)" maxlength="24">
+  <input id="website" class="ascuns" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <p><label><input id="buletin" type="checkbox"> Am buletin cu cip <span class="mic">(simulat în demo)</span></label></p>
+  <button id="btn-inscriere">Intră în rețea</button>
+</div>
+
+<!-- Ecranul principal -->
+<div id="ecran-principal" hidden>
+  <div class="card">
+    <div id="status" class="status gri">gri</div>
+    <p class="mic" style="text-align:center;margin:8px 0 0">
+      <span id="nume"></span> · <span id="nr">0</span> întâlniri · ziua <span id="zi">0</span><br>
+      <span id="cod"></span>
+    </p>
+  </div>
+
+  <div id="provocare" class="card" hidden style="border-color:#c53030;background:#2a1212;text-align:center">
+    <div style="font-size:20px;font-weight:600">Provocare simultană!</div>
+    <div>Atinge-te cu un martor verificat în <b id="provocare-sec">60</b> s.</div>
+    <div class="mic">Fiecare telefon suspect are nevoie de alt martor, în același minut.</div>
+  </div>
+
+  <div class="card">
+    <button id="btn-atinge">Atinge telefoanele</button>
+    <div id="zona-atinge" hidden style="text-align:center">
+      <div id="atinge-text" style="font-size:20px;margin:8px 0">Loviți ușor telefoanele unul de altul</div>
+      <div class="mic">senzor: <span id="senzor">0</span> · prag
+        <select id="prag">
+          <option value="8">sensibil</option>
+          <option value="12" selected>normal</option>
+          <option value="18">tare</option>
+        </select></div>
+      <button id="btn-atinge-manual" class="sec">Atinge manual (fără senzor)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="mic" style="margin-bottom:6px">Rezervă, dacă atingerea nu merge:</div>
+    <button id="btn-qr" class="sec">Arată QR</button>
+    <button id="btn-scan" class="sec">Scanează QR</button>
+    <div id="mesaj"></div>
+    <div id="zona-qr" hidden style="text-align:center;margin-top:10px">
+      <div id="qr"></div>
+      <div class="mic" style="margin-top:8px">sau tastează codul pe celălalt telefon:</div>
+      <div id="cod-scurt" style="font-size:34px;font-weight:700;letter-spacing:4px;font-family:ui-monospace,monospace"></div>
+    </div>
+    <div id="zona-scan" hidden style="margin-top:10px"><div id="cititor"></div></div>
+    <details style="margin-top:8px"><summary class="mic">Nu se scanează? Tastează codul de sub QR</summary>
+      <input id="qr-text" type="text" placeholder="ex. K7MP3QXA" maxlength="8" autocapitalize="characters" autocomplete="off">
+      <button id="btn-qr-text" class="sec">Trimite codul</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <details><summary>Răspund pentru un agent AI</summary>
+      <p class="mic">Agentul îți arată un cod de 6 caractere. Doar cine are încredere deplină poate delega.</p>
+      <input id="agent-cod" type="text" placeholder="ex. K7MP3Q" maxlength="6" autocapitalize="characters" autocomplete="off">
+      <button id="btn-agent-vezi" class="sec">Vezi ce cere agentul</button>
+      <div id="agent-cerere" hidden>
+        <p>Agentul <span id="agent-id" class="mic"></span> vrea să poată: <b id="agent-scop"></b></p>
+        <button id="btn-agent-semneaza">Semnez: răspund pentru el o oră</button>
+      </div>
+      <div id="agent-mesaj"></div>
+    </details>
+  </div>
+
+  <button id="btn-reset" class="sec mic">Șterge identitatea de pe acest telefon</button>
+</div>
+
+<script src="/static/phone.js"></script>
+</body>
+</html>

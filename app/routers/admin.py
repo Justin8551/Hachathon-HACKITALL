@@ -1,0 +1,103 @@
+"""/admin (pagina), /admin/decizii.json, /graf.json și acțiunile adminului (protejate cu ADMIN_TOKEN)."""
+from fastapi import APIRouter, Header, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from app import ciocnire, clock, config, db, delegare, graf, provocare, rules_adapter
+
+router = APIRouter()
+
+
+def _verifica_token(token: str | None) -> None:
+    if token != config.admin_token():
+        raise HTTPException(status_code=403, detail="token de admin greșit")
+
+
+class Telefon(BaseModel):
+    telefon_id: str
+    radacina: bool = True
+
+
+class Grup(BaseModel):
+    grup: list[str]
+
+
+@router.get("/admin")
+def pagina_admin():
+    return FileResponse("app/static/admin.html")
+
+
+@router.get("/admin/decizii.json")
+def decizii():
+    return db.ultimele_decizii(50)
+
+
+@router.get("/graf.json")
+def graf_json():
+    return graf.graf()
+
+
+@router.get("/admin/telefoane.json")
+def telefoane():
+    verif = db.toti_verificatii()
+    return [{**{k: t[k] for k in ("id", "label", "buletin", "radacina", "creat_zi")},
+             "status": graf.status_telefon(t, verif), "intalniri": db.numar_intalniri(t["id"])}
+            for t in db.toate_telefoanele()]
+
+
+@router.post("/admin/radacina")
+def radacina(c: Telefon, x_admin_token: str | None = Header(default=None)):
+    _verifica_token(x_admin_token)
+    if not db.get_telefon(c.telefon_id):
+        raise HTTPException(status_code=404, detail="telefon necunoscut")
+    db.seteaza_radacina(c.telefon_id, c.radacina)
+    if not c.radacina:
+        # echipa își retrage garanția: omul e reevaluat de la zero, doar pe baza martorilor lui reali
+        db.sterge_verificat(c.telefon_id)
+    db.log_decizie("RADACINA" if c.radacina else "RADACINA_SCOASA", c.telefon_id,
+                   "verificat față în față de echipă", clock.zi_curenta())
+    rules_adapter.recalculeaza()
+    return {"ok": True}
+
+
+@router.post("/admin/reset_ceas")
+def reset_ceas(x_admin_token: str | None = Header(default=None)):
+    _verifica_token(x_admin_token)
+    clock.reseteaza_ceasul()
+    db.log_decizie("CEAS_RESETAT", "admin", "ziua 0 începe acum", 0)
+    return {"ok": True, "zi": clock.zi_curenta()}
+
+
+@router.post("/admin/reset_complet")
+def reset_complet(x_admin_token: str | None = Header(default=None)):
+    """Șterge TOATE datele și pornește ceasul de la ziua 0. Telefoanele se reînscriu automat."""
+    _verifica_token(x_admin_token)
+    db.sterge_tot()
+    ciocnire.reseteaza()
+    delegare.reseteaza()
+    clock.reseteaza_ceasul()
+    db.log_decizie("RESET_COMPLET", "admin", "toate datele șterse; ziua 0 începe acum", 0)
+    return {"ok": True}
+
+
+@router.post("/admin/recalculeaza")
+def recalculeaza(x_admin_token: str | None = Header(default=None)):
+    _verifica_token(x_admin_token)
+    return {"motor": rules_adapter.MOTOR, "status": rules_adapter.recalculeaza()}
+
+
+@router.post("/admin/provocare")
+def porneste_provocare(c: Grup, x_admin_token: str | None = Header(default=None)):
+    """Provocarea simultană: fiecare telefon din grup trebuie atins de un martor verificat diferit în 60 s."""
+    _verifica_token(x_admin_token)
+    try:
+        return provocare.porneste(c.grup)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/admin/provocari.json")
+def provocari():
+    if provocare.evalueaza():
+        rules_adapter.recalculeaza()
+    return [{k: p[k] for k in ("id", "cod", "grup", "stare", "termen")} for p in db.provocari()[:10]]

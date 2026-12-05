@@ -1,0 +1,36 @@
+"""Aplicația FastAPI. Fiecare membru al echipei își adaugă routerul aici, într-o singură linie."""
+import asyncio
+
+from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+from app import clock, db, rules_adapter
+from app.routers import admin, phone
+
+app = FastAPI(title="Hackathon 2080 · Cele trei chei")
+app.include_router(phone.router)          # Justin: /phone și /api/*
+app.include_router(admin.router)          # Justin: /admin, /admin/decizii.json, /graf.json
+from app.routers import sim;  app.include_router(sim.router)     # Tibi: /sim/*
+# from app.routers import demo; app.include_router(demo.router)    # Aylin: /demo
+
+
+@app.on_event("startup")
+async def pornire() -> None:
+    db.init_db()
+    clock.zi_curenta()                               # fixează START la prima pornire
+    asyncio.create_task(rules_adapter.bucla_fundal())
+    print(f"[reguli] motor: {rules_adapter.MOTOR}")
+
+
+@app.get("/")
+def acasa():
+    return RedirectResponse("/phone")
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "zi": clock.zi_curenta(), "ora": clock.ora_curenta(), "motor": rules_adapter.MOTOR}
+
+
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
