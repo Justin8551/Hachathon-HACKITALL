@@ -177,7 +177,7 @@ def evaluate(stare, zi):
     for a, b in contopiri_liste(liste, intalniri_ora, martori_valizi):
         if a in telefoane and b in telefoane:
             uf.union(a, b)
-    for a, b in contopiri_complementare(ore_tel, parteneri):
+    for a, b in ([] if C.MOD_DEMO else contopiri_complementare(ore_tel, parteneri)):   # R7 oprit în MOD_DEMO
         uf.union(a, b)
     esuat_tel = set()
     for grup in stare.grupuri_provocare_esuata:
@@ -204,7 +204,8 @@ def evaluate(stare, zi):
     _, graf_ok = incredere_radacini(identitati, muchii, radacini_id)
 
     # ---- R6 continuitatea și R2 buletinul: pe telefon, apoi SAU în identitate
-    cont = {r: any(continuitate(ore_tel_zi[t], zi) for t in membri[r]) for r in identitati}
+    # MOD_DEMO: R6 nu se cere (oamenii din sală nu pot acumula 7 zile de întâlniri)
+    cont = {r: C.MOD_DEMO or any(continuitate(ore_tel_zi[t], zi) for t in membri[r]) for r in identitati}
     buletin = {r: any(telefoane[t] for t in membri[r]) for r in identitati}
     prima = {r: min((prima_zi_tel[t] for t in membri[r] if t in prima_zi_tel), default=INF) for r in identitati}
 
@@ -247,7 +248,7 @@ def evaluate(stare, zi):
         return C.BUDGET - folosit[w]
 
     def poate_sponsoriza(w, candidat, ver):
-        if C.RADACINI_SCUTITE_SPONSOR and w in radacini_set:
+        if (C.RADACINI_SCUTITE_SPONSOR or C.MOD_DEMO) and w in radacini_set:   # în sală rădăcinile sunt doar 3
             return True
         return len((recenti[w] & ver) - {candidat, w}) >= C.MIN_MARTORI_SPONSOR
 

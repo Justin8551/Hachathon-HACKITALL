@@ -264,3 +264,37 @@ def test_functie_pura_nu_modifica_starea():
     b = evaluate(stare, 6)
     assert (list(stare.intalniri), list(stare.sponsorizari), dict(stare.verificati_din)) == inainte
     assert a.status == b.status and a.sponsorizari_noi == b.sponsorizari_noi
+
+
+# ------------------------------------------------------------ MOD_DEMO
+
+def _sala():
+    rad = ["Justin", "Tibi", "Aylin"]
+    m = []
+    for i, a in enumerate(rad):
+        for b in rad[i + 1:]:
+            m += zilnic(a, b, range(7))
+    # juratul s-a întâlnit cu doi dintre noi doar azi (ziua 6), o oră
+    m += [Intalnire("Jurat", "Justin", 6, 10), Intalnire("Jurat", "Tibi", 6, 10)]
+    return Stare(telefoane=tel(*rad, "Jurat"), intalniri=m, radacini=set(rad))
+
+
+def test_mod_demo_oprit_juratul_nou_nu_trece_de_continuitate():
+    rez = evaluate(_sala(), 6)
+    assert rez.status["Jurat"] == "gri" and rez.cod["Jurat"] == "SUB_CONTINUITATE"
+
+
+def test_mod_demo_pornit_juratul_nou_e_verificat_dupa_prima_intalnire(monkeypatch):
+    monkeypatch.setattr(C, "MOD_DEMO", True)
+    rez = evaluate(_sala(), 6)
+    assert rez.status["Jurat"] == "partial" and rez.cod["Jurat"] == "VERIFICAT_PARTIAL_PROBA"
+    assert rez.status["Justin"] == "deplin"          # rădăcinile rămân rădăcini
+
+
+def test_mod_demo_nu_schimba_atacul_cu_boti_pe_rand(monkeypatch):
+    """Fără R6/R7, un singur om cu 3 telefoane tot nu intră: telefoanele lui nu au 2 martori verificați."""
+    monkeypatch.setattr(C, "MOD_DEMO", True)
+    st = _sala()
+    st.telefoane += tel("Bot1")
+    rez = evaluate(st, 6)
+    assert rez.status["Bot1"] == "gri"

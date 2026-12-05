@@ -40,6 +40,10 @@ MIN_MARTORI_SPONSOR = _int("MIN_MARTORI_SPONSOR", 3)   # decizia 5: întâlniri 
 SPONSOR_FEREASTRA = 7                                  # ...în ultimele 7 zile, fără candidat
 RADACINI_SCUTITE_SPONSOR = _bool("RADACINI_SCUTITE_SPONSOR", False)  # rădăcinile scapă de regula de mai sus
 
+# Modul demo: fără R6 (continuitate) și R7 (contopire prin complementaritate), iar rădăcinile sunt scutite de regula
+# nouă a sponsorilor (decizia 5), ca oamenii din sală să poată trece în câteva minute. Se pornește cu MOD_DEMO=1 în mediu (.env). Implicit oprit.
+MOD_DEMO = _bool("MOD_DEMO", False)
+
 # R9 proba
 PROBA = _int("PROBA", 14)
 
