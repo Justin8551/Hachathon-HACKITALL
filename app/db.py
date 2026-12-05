@@ -76,6 +76,13 @@ CREATE TABLE IF NOT EXISTS provocari(
     raspunsuri_json TEXT NOT NULL DEFAULT '{}',
     stare TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS intalniri_respinse(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    a TEXT,
+    b TEXT,
+    zi INTEGER NOT NULL,
+    motiv TEXT
+);
 CREATE TABLE IF NOT EXISTS delegari(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     om TEXT NOT NULL,
@@ -148,6 +155,42 @@ def adauga_intalnire(a: str, b: str, zi: int, ora: int, session_id: str,
 def toate_intalnirile() -> list:
     with conectare() as con:
         return [dict(r) for r in con.execute("SELECT * FROM intalniri ORDER BY id")]
+
+
+def adauga_intalnire_respinsa(a: str, b: str, zi: int, motiv: str) -> None:
+    with conectare() as con:
+        con.execute("INSERT INTO intalniri_respinse(a, b, zi, motiv) VALUES(?,?,?,?)", (a, b, zi, motiv))
+
+
+def intalniri_respinse(n: int = 50) -> list:
+    with conectare() as con:
+        return [dict(r) for r in con.execute(
+            "SELECT a, b, zi, motiv FROM intalniri_respinse ORDER BY id DESC LIMIT ?", (n,))]
+
+
+def numar_intalniri(telefon: str) -> int:
+    with conectare() as con:
+        return con.execute("SELECT COUNT(*) FROM intalniri WHERE a=? OR b=?", (telefon, telefon)).fetchone()[0]
+
+
+# ---------- sesiuni de întâlnire ----------
+
+def adauga_sesiune(session_id: str, a: str, nonce: str, ts: float) -> None:
+    with conectare() as con:
+        con.execute("INSERT INTO sesiuni(session_id, a, nonce, ts, stare) VALUES(?,?,?,?,'astept')",
+                    (session_id, a, nonce, ts))
+
+
+def get_sesiune(session_id: str):
+    with conectare() as con:
+        r = con.execute("SELECT * FROM sesiuni WHERE session_id=?", (session_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def actualizeaza_sesiune(session_id: str, **campuri) -> None:
+    chei = ", ".join(f"{k}=?" for k in campuri)
+    with conectare() as con:
+        con.execute(f"UPDATE sesiuni SET {chei} WHERE session_id=?", (*campuri.values(), session_id))
 
 
 # ---------- liste de auz ----------

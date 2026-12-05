@@ -3,8 +3,10 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app import clock, db
+from app.routers import phone
 
 app = FastAPI(title="Hackathon 2080 · Cele trei chei")
+app.include_router(phone.router)          # Justin: /phone și /api/*
 
 
 @app.on_event("startup")
@@ -17,6 +19,11 @@ def pornire() -> None:
 def health():
     return {"ok": True, "zi": clock.zi_curenta(), "ora": clock.ora_curenta()}
 
+from fastapi.responses import RedirectResponse
+
+@app.get("/")
+def acasa():
+    return RedirectResponse("/phone")
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
