@@ -159,7 +159,7 @@ def profil(telefon_id: str) -> dict:
     t = db.get_telefon(telefon_id)
     if not t:
         raise Eroare("telefon necunoscut")
-    v = db.toti_verificatii().get(telefon_id)
+    v = db.get_verificat(telefon_id)
     if t["radacina"]:
         status = "deplin"
     elif v:

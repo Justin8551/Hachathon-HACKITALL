@@ -30,7 +30,8 @@ def acasa():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "zi": clock.zi_curenta(), "ora": clock.ora_curenta(), "motor": rules_adapter.MOTOR}
+    return {"ok": True, "zi": clock.zi_curenta(), "ora": clock.ora_curenta(), "motor": rules_adapter.MOTOR,
+            "recalcul_ms": round(rules_adapter.ultima_durata_ms)}
 
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")

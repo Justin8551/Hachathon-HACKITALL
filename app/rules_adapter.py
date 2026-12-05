@@ -10,8 +10,14 @@ După fiecare apel salvăm: sponsorizari_noi (nu se mai returnează, decizia 1),
 fara_continuitate_zile (înlocuiește contorul), plus statusul fiecărui telefon pentru /admin, /graf.json, /phone.
 """
 import asyncio
+import threading
+import time
 
 from app import clock, config, db, provocare
+
+_lacat = threading.Lock()          # o singură recalculare odată
+_cerut = threading.Event()         # cineva (o întâlnire nouă) a cerut o recalculare
+ultima_durata_ms = 0.0             # cât a durat ultima recalculare (apare în /health)
 
 try:
     from app.rules.engine import evaluate as _evaluate          # motorul real (Tibi)
@@ -58,39 +64,60 @@ def _camp(x, nume, poz):
     return getattr(x, nume) if hasattr(x, nume) else x[poz]
 
 
+def cere_recalculare() -> None:
+    """Pentru rutele rapide (întâlnire nouă): recalcularea se face în fundal, în cel mult o secundă."""
+    _cerut.set()
+
+
 def recalculeaza() -> dict:
     """Rulează regulile, salvează ce cere motorul și statusul fiecărui telefon; jurnalul primește doar schimbările."""
-    zi = clock.zi_curenta()
-    provocare.evalueaza()            # închide provocările gata sau expirate
-    provocare.detecteaza()           # pornește singur provocări pentru perechile suspecte
-    rez = _evaluate(construieste_stare(), zi)
+    global ultima_durata_ms
+    with _lacat:
+        t0 = time.time()
+        _cerut.clear()
+        zi = clock.zi_curenta()
+        provocare.evalueaza()            # închide provocările gata sau expirate
+        provocare.detecteaza()           # pornește singur provocări pentru perechile suspecte
+        rez = _evaluate(construieste_stare(), zi)
 
-    for s in rez.sponsorizari_noi:
-        db.adauga_sponsorizare(_camp(s, "martor", 0), _camp(s, "fin", 1), _camp(s, "zi", 2))
-    for ident, z in rez.verificati_noi.items():
-        db.marcheaza_verificat_din(ident, z)
-    if hasattr(rez, "fara_continuitate_zile"):
-        db.seteaza_fara_continuitate(rez.fara_continuitate_zile)
+        for s in rez.sponsorizari_noi:
+            db.adauga_sponsorizare(_camp(s, "martor", 0), _camp(s, "fin", 1), _camp(s, "zi", 2))
+        for ident, z in rez.verificati_noi.items():
+            db.marcheaza_verificat_din(ident, z)
+        if hasattr(rez, "fara_continuitate_zile"):
+            db.seteaza_fara_continuitate(rez.fara_continuitate_zile)
 
-    status_tel = {}
-    for t in db.toate_telefoanele():
-        p = t["id"]
-        ident = rez.identitate_a.get(p, p)
-        status = rez.status.get(p, rez.status.get(ident, "gri"))
-        status_tel[p] = status
-        db.seteaza_status(p, status)
-        cod = rez.cod.get(p) or rez.cod.get(ident)
-        if cod and db.ultimul_cod_reguli(p) != cod:
-            db.log_decizie(cod, p, f"status {status} (motor {MOTOR})", zi)
-            db.seteaza_ultimul_cod_reguli(p, cod)
-    return status_tel
+        verif = db.toti_verificatii()
+        coduri_vechi = db.coduri_reguli()
+        status_tel, statusuri, coduri_noi, decizii = {}, {}, {}, []
+        for t in db.toate_telefoanele():
+            p = t["id"]
+            ident = rez.identitate_a.get(p, p)
+            status = rez.status.get(p, rez.status.get(ident, "gri"))
+            status_tel[p] = status
+            if verif.get(p, {}).get("nivel") != status:
+                statusuri[p] = status
+            cod = rez.cod.get(p) or rez.cod.get(ident)
+            if cod and coduri_vechi.get(p) != cod:
+                coduri_noi[p] = cod
+                decizii.append((cod, p, f"status {status} (motor {MOTOR})", zi))
+        db.salveaza_rezultat(statusuri, coduri_noi, decizii)
+        ultima_durata_ms = (time.time() - t0) * 1000
+        if ultima_durata_ms > 1000:
+            print(f"[reguli] recalcularea a durat {ultima_durata_ms:.0f} ms pentru {len(status_tel)} telefoane")
+        return status_tel
 
 
 async def bucla_fundal() -> None:
-    """Recalculează de 4 ori pe zi de demo, ca proba să treacă și fără întâlniri noi."""
+    """Recalculează în fundal, pe alt fir (nu blochează serverul): imediat după o întâlnire nouă (≤1 s),
+    la fiecare secundă cât timp e o provocare activă, altfel de 4 ori pe zi de demo."""
+    ultima = 0.0
     while True:
         try:
-            recalculeaza()
+            interval = max(2, config.demo_zi_secunde() / 4)
+            if _cerut.is_set() or time.time() - ultima >= interval or db.provocari("activa"):
+                await asyncio.to_thread(recalculeaza)
+                ultima = time.time()
         except Exception as e:      # nu oprim serverul din cauza unei erori în reguli
             print("[reguli] eroare:", e)
-        await asyncio.sleep(max(2, config.demo_zi_secunde() / 4))
+        await asyncio.sleep(1)

@@ -34,7 +34,7 @@
 <h2>Telefoane</h2>
 <div class="bara" style="margin-bottom:6px">
   <button onclick="pornesteProvocare()">Provocare manuală (rezervă) pentru cele bifate</button>
-  <span class="mic" style="color:#999">Provocările pornesc singure.</span> <span id="provocari" class="mono"></span>
+  <button id="btn-auto" class="sec" onclick="comutaAuto()">Provocări automate: …</button> <span id="provocari" class="mono"></span>
 </div>
 <table><thead><tr><th></th><th>Nume</th><th>Id</th><th>Status</th><th>Buletin</th><th>Întâlniri</th><th></th></tr></thead>
 <tbody id="telefoane"></tbody></table>
@@ -47,6 +47,8 @@
 let token = "";
 const bifate = new Set();
 function bifeaza(id, on) { on ? bifate.add(id) : bifate.delete(id); }
+let autoActiv = true;
+async function comutaAuto() { await actiune("/admin/provocare_auto", { activ: !autoActiv }); }
 async function pornesteProvocare() {
   if (bifate.size < 2) { arata("Bifează cel puțin două telefoane.", "rosu"); return; }
   await actiune("/admin/provocare", { grup: [...bifate] });
@@ -88,6 +90,8 @@ async function incarca() {
       return `<tr><td class="mono">${esc(d.ts.slice(11))}</td><td>${d.zi}</td><td class="mono ${cls}">${esc(d.cod)}</td>
               <td class="mono">${esc(d.subiect)}</td><td class="mono">${esc(d.detalii)}</td></tr>`;
     }).join("");
+    autoActiv = (await fetch("/admin/provocare_auto").then((r) => r.json())).activ;
+    document.getElementById("btn-auto").textContent = "Provocări automate: " + (autoActiv ? "PORNITE (apasă ca să oprești)" : "OPRITE (apasă ca să pornești)");
     const pr = await fetch("/admin/provocari.json").then((r) => r.json());
     const acum = Date.now() / 1000;
     document.getElementById("provocari").innerHTML = pr.slice(0, 3).map((p) =>

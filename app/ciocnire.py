@@ -1,14 +1,20 @@
-"""„Ciocnirea”: două telefoane care se ating în aceeași secundă devin o întâlnire.
+"""„Ciocnirea”: două telefoane care se lovesc unul de altul devin o întâlnire. Merge și într-o sală plină.
 
-Fiecare telefon detectează șocul cu accelerometrul și trimite o atingere. Serverul împerechează
-două atingeri de la telefoane diferite care au sosit la cel mult FEREASTRA secunde una de alta.
-Dacă în fereastră sunt mai mult de două atingeri, e ambiguu și toate sunt respinse (se reîncearcă).
+Cum se împerechează (ca la aplicația Bump):
+  - fiecare telefon își sincronizează ceasul cu serverul (GET /api/timp) și trimite MOMENTUL ȘOCULUI
+    măsurat de accelerometru, deja în timpul serverului (t_lovire, în ms);
+  - două atingeri se împerechează doar dacă șocurile sunt la cel mult FEREASTRA_SENZOR una de alta
+    și fiecare e SINGURUL candidat al celeilalte;
+  - decizia se ia abia după ASTEAPTA secunde de la ultima dintre ele, ca să apuce să sosească și alte
+    atingeri care ar putea face perechea ambiguă;
+  - la orice dubiu (3 șocuri prea apropiate) nu se împerechează nimeni: telefoanele zic „mai loviți o dată”.
+    Niciodată o pereche greșită.
+Fără senzor (butonul „Atinge manual”), contează momentul sosirii, cu FEREASTRA_MANUAL (doar pentru scenă).
+
 După împerechere, ambele telefoane semnează ACELAȘI mesaj (contractul 6), iar întâlnirea trece prin
 exact aceleași verificări ca la QR (intalniri.alatura + intalniri.confirma).
-
-Atingerea dovedește doar că telefoanele au fost împreună în aceeași secundă, nu distanța exactă.
-La lansare, distanța se măsoară cu UWB (vezi documentul).
-Starea împerecherilor e în memorie (suficient pentru demo; se pierde la repornirea serverului).
+Atingerea dovedește că telefoanele au fost împreună în aceeași clipă, nu distanța exactă (la lansare: UWB).
+Starea e în memorie (suficient pentru demo; se pierde la repornirea serverului).
 """
 import secrets
 import threading
@@ -16,12 +22,18 @@ import time
 
 from app import db, intalniri
 
-FEREASTRA = 1.5      # secunde între cele două atingeri
-EXPIRA = 8.0         # o atingere neîmperecheată dispare după atâtea secunde
+FEREASTRA_SENZOR = 0.15   # s între cele două șocuri măsurate de senzori (ceasuri sincronizate)
+FEREASTRA_MANUAL = 1.5    # s între sosiri, când un telefon n-are senzor
+FEREASTRA = FEREASTRA_MANUAL   # compatibilitate cu numele vechi
+ASTEAPTA = 0.6            # s de așteptat după ultima atingere înainte de decizie
+EXPIRA = 8.0              # o atingere neîmperecheată dispare după atâtea secunde
+DECALAJ_MAX = 5.0         # un t_lovire mai departe de atât de ora serverului e ignorat (ceas greșit)
 
 _lock = threading.Lock()
-_atingeri: dict = {}     # atingere_id -> {telefon, t, pereche}
+_atingeri: dict = {}     # atingere_id -> {telefon, t (sosire), lovire (s, sau None), pereche}
 _semnaturi: dict = {}    # session_id -> {a, b, ts, sig_a, sig_b}
+
+MESAJ_AMBIGUU = "mai multe telefoane s-au lovit în același moment; mai loviți o dată"
 
 
 def _acum(acum):
@@ -37,8 +49,21 @@ def _label(telefon_id: str) -> str:
     return db.get_telefon(telefon_id)["label"]
 
 
+def _moment(v: dict) -> float:
+    return v["lovire"] if v["lovire"] is not None else v["t"]
+
+
+def _compatibile(x: dict, y: dict) -> bool:
+    if x["telefon"] == y["telefon"]:
+        return False
+    fer = FEREASTRA_SENZOR if (x["lovire"] is not None and y["lovire"] is not None) else FEREASTRA_MANUAL
+    return abs(_moment(x) - _moment(y)) <= fer
+
+
 def _imperecheaza(prima: dict, a_doua: dict) -> None:
-    a, b = prima["telefon"], a_doua["telefon"]            # A = cine a atins primul
+    if _moment(a_doua) < _moment(prima):
+        prima, a_doua = a_doua, prima
+    a, b = prima["telefon"], a_doua["telefon"]            # A = cine a lovit primul
     s = intalniri.start(a)
     ts = str(int(a_doua["t"] * 1000))
     info = {"session_id": s["session_id"], "nonce": s["nonce"], "pk_a": s["pk_a"],
@@ -48,32 +73,51 @@ def _imperecheaza(prima: dict, a_doua: dict) -> None:
     _semnaturi[s["session_id"]] = {"a": a, "b": b, "ts": ts, "sig_a": None, "sig_b": None}
 
 
-def atinge(telefon_id: str, acum: float | None = None) -> dict:
+def _rezolva(acum: float) -> None:
+    """Împerechează perechile sigure, marchează ambiguitățile. Se cheamă sub _lock."""
+    libere = [v for v in _atingeri.values() if v["pereche"] is None]
+    cand = {id(v): [w for w in libere if w is not v and _compatibile(v, w)] for v in libere}
+    for v in libere:
+        if v["pereche"] is not None:
+            continue
+        cv = cand[id(v)]
+        if not cv:
+            continue
+        grup = [v] + cv
+        if acum - max(x["t"] for x in grup) < ASTEAPTA:
+            continue                                   # mai așteptăm: poate vine o a treia atingere
+        if len(cv) == 1 and cand[id(cv[0])] == [v]:
+            _imperecheaza(v, cv[0])
+        else:
+            for x in grup:
+                if x["pereche"] is None:
+                    x["pereche"] = {"eroare": MESAJ_AMBIGUU}
+
+
+def atinge(telefon_id: str, acum: float | None = None, t_lovire_ms: float | None = None) -> dict:
     acum = _acum(acum)
     intalniri.amprenta(telefon_id)                       # Eroare dacă telefonul nu există
+    lovire = None
+    if t_lovire_ms is not None and abs(t_lovire_ms / 1000 - acum) <= DECALAJ_MAX:
+        lovire = t_lovire_ms / 1000
     with _lock:
         _curata(acum)
-        candidati = [v for v in _atingeri.values() if v["pereche"] is None
-                     and v["telefon"] != telefon_id and abs(acum - v["t"]) <= FEREASTRA]
         aid = secrets.token_hex(6)
-        noua = {"telefon": telefon_id, "t": acum, "pereche": None}
-        _atingeri[aid] = noua
-        if len(candidati) == 1:
-            _imperecheaza(candidati[0], noua)
-        elif len(candidati) > 1:
-            for v in candidati + [noua]:
-                v["pereche"] = {"eroare": "mai multe telefoane s-au atins deodată; încercați din nou, doar doi"}
+        _atingeri[aid] = {"telefon": telefon_id, "t": acum, "lovire": lovire, "pereche": None}
+        _rezolva(acum)
     return {"atingere_id": aid}
 
 
 def stare(atingere_id: str, acum: float | None = None) -> dict:
+    acum = _acum(acum)
     with _lock:
+        _rezolva(acum)
         v = _atingeri.get(atingere_id)
         if not v:
             raise intalniri.Eroare("atingerea a expirat; încercați din nou")
         if v["pereche"] is None:
-            if _acum(acum) - v["t"] > FEREASTRA + 1.5:
-                raise intalniri.Eroare("celălalt telefon nu a simțit atingerea; mai încercați o dată")
+            if acum - v["t"] > FEREASTRA_MANUAL + ASTEAPTA + 1.5:
+                raise intalniri.Eroare("celălalt telefon nu a simțit atingerea; mai loviți o dată")
             return {"stare": "astept"}
         if "eroare" in v["pereche"]:
             raise intalniri.Eroare(v["pereche"]["eroare"])
