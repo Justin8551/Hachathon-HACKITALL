@@ -85,8 +85,24 @@ $("btn-inscriere").onclick = async () => {
   }
 };
 
+// Ceasul telefonului, aliniat cu serverul: în sală, două telefoane se împerechează după momentul exact al șocului.
+let decalajCeas = null;
+async function sincronizeazaCeasul() {
+  let celMaiBunRtt = Infinity;
+  for (let i = 0; i < 5; i++) {
+    try {
+      const t0 = Date.now();
+      const r = await api("/api/timp");
+      const t1 = Date.now();
+      if (t1 - t0 < celMaiBunRtt) { celMaiBunRtt = t1 - t0; decalajCeas = r.t + (t1 - t0) / 2 - t1; }
+    } catch (e) { /* încercăm data viitoare */ }
+  }
+}
+
 function ecranPrincipal() {
   $("ecran-principal").hidden = false;
+  sincronizeazaCeasul();
+  setInterval(sincronizeazaCeasul, 60000);
   actualizeazaProfil();
   setInterval(actualizeazaProfil, 3000);
 }
@@ -209,26 +225,37 @@ function laMiscare(e) {
     if (d > maxSenzor) { maxSenzor = d; $("senzor").textContent = d.toFixed(0); }
     if (armat && d > Number($("prag").value) && Date.now() - ultimaAtingere > 1500) {
       ultimaAtingere = Date.now(); armat = false; clearTimeout(timerArmat);
+      const tLovire = decalajCeas === null ? null : ultimaAtingere + decalajCeas;   // momentul șocului, ora serverului
       if (navigator.vibrate) navigator.vibrate(80);
-      trimiteAtingere();
+      trimiteAtingere(tLovire);
     }
   }
   ultimaAcc = { x: a.x, y: a.y, z: a.z };
 }
 
-$("btn-atinge-manual").onclick = () => { armat = false; clearTimeout(timerArmat); trimiteAtingere(); };
+$("btn-atinge-manual").onclick = () => { armat = false; clearTimeout(timerArmat); trimiteAtingere(null); };
 
-async function trimiteAtingere() {
+function rearmeaza(text) {
+  // după o încercare ratată, telefonul ascultă din nou senzorul: oamenii doar mai lovesc o dată
+  $("atinge-text").textContent = text;
+  armat = true; maxSenzor = 0;
+  clearTimeout(timerArmat);
+  timerArmat = setTimeout(() => { if (armat) { armat = false; arata("N-a fost simțită nicio atingere. Apasă din nou.", "err"); } }, 15000);
+}
+
+async function trimiteAtingere(tLovire) {
   try {
     $("atinge-text").textContent = "Atingere simțită, caut celălalt telefon…";
-    const { atingere_id } = await api("/api/ciocnire", { telefon_id: telefonId });
+    const corp = { telefon_id: telefonId };
+    if (tLovire !== null && tLovire !== undefined) corp.t_lovire = tLovire;
+    const { atingere_id } = await api("/api/ciocnire", corp);
     let p = null;
-    for (let i = 0; i < 20 && !p; i++) {          // până la ~5 s
+    for (let i = 0; i < 24 && !p; i++) {          // până la ~6 s
       await new Promise((r) => setTimeout(r, 250));
       const st = await api("/api/ciocnire/" + atingere_id);
       if (st.stare === "pereche") p = st;
     }
-    if (!p) throw new Error("celălalt telefon nu a simțit atingerea; mai încercați o dată");
+    if (!p) throw new Error("celălalt telefon nu a simțit atingerea; mai loviți o dată");
     // ambele telefoane semnează exact același mesaj (contractul 6)
     const text = canonic({ nonce: p.nonce, pk_a: p.pk_a, pk_b: p.pk_b, session_id: p.session_id, ts: p.ts });
     const sig = await semneaza(text);
@@ -242,8 +269,9 @@ async function trimiteAtingere() {
     arata("Întâlnire semnată de amândoi cu " + p.altul + ".", "ok");
     actualizeazaProfil();
   } catch (e) {
-    $("atinge-text").textContent = "Nu a mers.";
     arata(e.message, "err");
+    if (/mai lovi/.test(e.message)) { rearmeaza("Mai loviți o dată telefoanele"); return; }
+    $("atinge-text").textContent = "Nu a mers.";
   }
 }
 

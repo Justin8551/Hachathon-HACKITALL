@@ -1,4 +1,6 @@
 """Rutele pentru telefon: /phone (pagina) și /api/* (înscriere, întâlnire, profil)."""
+import time
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -34,6 +36,7 @@ class Confirma(BaseModel):
 
 class Atingere(BaseModel):
     telefon_id: str
+    t_lovire: float | None = None     # momentul șocului, în ms, deja în timpul serverului (GET /api/timp)
 
 
 class SemnaturaAtingere(BaseModel):
@@ -107,13 +110,19 @@ def api_stare(session_id: str):
 @router.post("/api/intalnire/confirma")
 def api_confirma(c: Confirma):
     r = _ruleaza(intalniri.confirma, c.session_id, c.sig_a)
-    rules_adapter.recalculeaza()          # statusurile se schimbă imediat după o întâlnire nouă
+    rules_adapter.cere_recalculare()      # statusurile se schimbă în cel mult o secundă (în fundal)
     return r
+
+
+@router.get("/api/timp")
+def api_timp():
+    """Ora serverului, în ms: telefoanele își sincronizează ceasul ca să trimită momentul exact al șocului."""
+    return {"t": time.time() * 1000}
 
 
 @router.post("/api/ciocnire")
 def api_atinge(c: Atingere):
-    return _ruleaza(ciocnire.atinge, c.telefon_id)
+    return _ruleaza(lambda: ciocnire.atinge(c.telefon_id, t_lovire_ms=c.t_lovire))
 
 
 @router.get("/api/ciocnire/{atingere_id}")
@@ -125,7 +134,7 @@ def api_stare_atingere(atingere_id: str):
 def api_semneaza_atingere(c: SemnaturaAtingere):
     r = _ruleaza(ciocnire.semneaza, c.session_id, c.telefon_id, c.sig)
     if r.get("stare") == "acceptat":
-        rules_adapter.recalculeaza()
+        rules_adapter.cere_recalculare()
     return r
 
 
@@ -136,9 +145,7 @@ def api_unilateral(c: Unilateral):
 
 @router.get("/api/profil/{telefon_id}")
 def api_profil(telefon_id: str):
-    if provocare.evalueaza():             # o provocare tocmai s-a închis: statusurile se schimbă acum
-        rules_adapter.recalculeaza()
-    return _ruleaza(intalniri.profil, telefon_id)
+    return _ruleaza(intalniri.profil, telefon_id)     # provocările se închid în fundal (rules_adapter)
 
 
 # ---------- Pasul 7: delegarea pentru agenți ----------
