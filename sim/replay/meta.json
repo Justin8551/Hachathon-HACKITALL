@@ -1,0 +1,11 @@
+{
+ "zile": 21,
+ "seed": 201,
+ "sursa": "final.py v5, orașul 201 din document (2.000 de oameni, 21 de zile, proba 14); cifrele din ziua 21 = rezultate_21_zile_proba14.csv",
+ "status": {
+  "deplin": "verificat în sistemul propus",
+  "partial": "verificat, încă în probă",
+  "gri": "om neverificat încă",
+  "respins": "telefon de atacator neverificat sau contopit"
+ }
+}
