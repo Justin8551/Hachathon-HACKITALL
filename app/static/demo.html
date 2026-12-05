@@ -46,8 +46,27 @@
   body.dash #intro { display: none; }
 
   /* ---------- a doua pagina: centrul de comanda ---------- */
-  #dash { position: fixed; inset: 0; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 40px;
+  #dash { position: fixed; inset: 0; display: grid; grid-template-columns: var(--sw, 420px) 14px minmax(0, 1fr); gap: 12px;
     padding: 4vh 48px 4vh 64px; visibility: hidden; }
+  #sideSplit { padding: 0; background: none; border: 0; border-radius: 6px; cursor: col-resize; touch-action: none;
+    display: flex; align-items: center; justify-content: center; }
+  #sideSplit::before { content: ""; width: 4px; height: 56px; border-radius: 2px; background: #2c3140; transition: background .2s, height .2s, width .2s; }
+  #sideSplit:hover::before, #sideSplit.drag::before, #sideSplit:focus-visible::before { background: var(--real); height: 110px; }
+  #sideSplit:focus-visible { outline: none; }
+  /* modul "sus": textul si butoanele urca deasupra panoului, panoul ia toata latimea */
+  body.sidetop #dash { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 14px minmax(0, 1fr); gap: 6px; padding-top: 2vh; }
+  body.sidetop #sideSplit { cursor: row-resize; }
+  body.sidetop #sideSplit::before { width: 56px; height: 4px; }
+  body.sidetop #sideSplit:hover::before, body.sidetop #sideSplit.drag::before, body.sidetop #sideSplit:focus-visible::before { width: 110px; height: 4px; }
+  body.sidetop #side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 24px; overflow: visible; }
+  body.sidetop #sideLabel { flex-basis: 100%; }
+  body.sidetop #side h2 { font-size: 30px; letter-spacing: -1px; }
+  body.sidetop #side p { display: none; }
+  body.sidetop #back { align-self: center; }
+  body.sidetop #panel { height: auto; align-self: stretch; min-height: 0; }
+  body.sidetop #dial { width: 520px; height: 84px; cursor: ew-resize; }
+  body.sidetop #dial .arc { display: none; }
+  body.sidetop #dial .info { left: 372px; top: 12px; }
   body.dash #dash { visibility: visible; }
   #side { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; overflow-x: hidden; }
   #side h2 { margin: 0; font-size: 44px; font-weight: 400; line-height: 1; letter-spacing: -2px; }
@@ -87,7 +106,12 @@
   .tag.live { border-color: var(--real); color: #ddd6fe; }
   .tag.live::before { content: "● "; color: #ff3b3b; }
   .mockflag { font-family: var(--mono); font-size: 12px; color: #111; background: var(--partial); padding: 5px 10px; border-radius: 6px; font-weight: 700; }
-  #panelBody { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; min-height: 0; }
+  #panelBody { display: grid; grid-template-columns: minmax(0, 1fr) 14px var(--rw, 340px); gap: 4px; min-height: 0; }
+  #splitter { padding: 0; background: none; border: 0; border-radius: 6px; cursor: col-resize; touch-action: none;
+    display: flex; align-items: center; justify-content: center; }
+  #splitter::before { content: ""; width: 4px; height: 56px; border-radius: 2px; background: #2c3140; transition: background .2s, height .2s; }
+  #splitter:hover::before, #splitter.drag::before, #splitter:focus-visible::before { background: var(--real); height: 110px; }
+  #splitter:focus-visible { outline: none; }
   #graph { position: relative; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   #net { position: absolute; inset: 0; }
   #legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px;
@@ -161,7 +185,7 @@
     <button id="back">↺ Înapoi la intro</button>
     <div id="playRow">
       <button id="play" title="Derulează zilele 1–N în aproximativ 40 de secunde" aria-label="Derulează zilele"></button>
-      <span class="mono" style="font-size: 11px; letter-spacing: 1.5px">TRAGE ÎN SUS SAU ÎN JOS</span>
+      <span class="mono" id="dialHint" style="font-size: 11px; letter-spacing: 1.5px">TRAGE ÎN SUS SAU ÎN JOS</span>
     </div>
     <button id="dial" aria-label="Ziua 1 din 21. Trage în sus sau în jos, sau folosește săgețile.">
       <span class="arc"></span>
@@ -169,6 +193,7 @@
     </button>
   </div>
 
+  <button id="sideSplit" aria-label="Bara din stânga panoului: trage spre stânga ca să mărești panoul; textul urcă deasupra" title="Trage stânga-dreapta · dublu clic = textul sus / înapoi în stânga"></button>
   <div id="panel">
     <div id="panelHead">
       <span class="title">Ești uman? <small>· centrul de comandă</small></span>
@@ -190,6 +215,7 @@
           <span class="dash">întâlnire respinsă</span>
         </div>
       </div>
+      <button id="splitter" aria-label="Bara dintre graf și jurnal: trage stânga-dreapta ca să mărești graful" title="Trage stânga-dreapta · dublu clic = mărimea inițială"></button>
       <div id="right">
         <div id="counter" class="drop">
           <div id="counterTitle">Toate atacurile · identități obținute / corpuri folosite</div>
@@ -334,6 +360,7 @@
   function goDash(animate) {
     phase = "dash";
     body.className = "dash" + (animate ? " anim" : "");
+    applySideMode();
     net.redraw(); net.fit();
     if (animate) tPlay = setTimeout(() => { if (!timer) play.click(); }, 2600);
   }
@@ -427,6 +454,7 @@
   const dialStats = document.getElementById("dialStats");
   const sideLabel = document.getElementById("sideLabel");
   let dialItems = [];
+  let sideTop = false;      // true = textul si butoanele stau deasupra panoului
   const DCX = -104, DCY = 170, DR = 260, STEP = 13 * Math.PI / 180;
   function buildDial() {
     dialItems.forEach(it => { it.num.remove(); it.dot.remove(); });
@@ -441,10 +469,21 @@
   }
   function renderDial() {
     for (const { d, dot, num } of dialItems) {
-      const off = d - curDay, a = off * STEP, far = Math.abs(off) > 5, cur = off === 0;
+      const off = d - curDay, cur = off === 0, ds = cur ? 8 : 4;
+      if (sideTop) {
+        // rand orizontal: ziua curenta mare, vecinii mici, la stanga si la dreapta
+        const far = Math.abs(off) > 3;
+        const x = 150 + off * 58 + (off > 0 ? 22 : off < 0 ? -22 : 0);
+        Object.assign(dot.style, { width: `${ds}px`, height: `${ds}px`, background: cur ? "#ffffff" : "#4a5160",
+          transform: `translate(${(x - ds / 2).toFixed(1)}px, ${76 - ds / 2}px)`, opacity: far ? 0 : 1 });
+        Object.assign(num.style, { fontSize: cur ? "48px" : "22px", fontWeight: cur ? 700 : 400, color: cur ? "#ffffff" : "#4a5160",
+          transform: `translate(${x.toFixed(1)}px, 36px) translate(-50%, -50%)`,
+          opacity: far ? 0 : (cur ? 1 : 1 - Math.abs(off) * 0.2) });
+        continue;
+      }
+      const a = off * STEP, far = Math.abs(off) > 5;
       const x = DCX + Math.cos(a) * DR, y = DCY + Math.sin(a) * DR;
       const tx = DCX + Math.cos(a) * (DR + 22), ty = DCY + Math.sin(a) * (DR + 22);
-      const ds = cur ? 8 : 4;
       Object.assign(dot.style, { width: `${ds}px`, height: `${ds}px`, background: cur ? "#ffffff" : "#4a5160",
         transform: `translate(${(x - ds / 2).toFixed(1)}px, ${(y - ds / 2).toFixed(1)}px)`, opacity: far ? 0 : 1 });
       Object.assign(num.style, { fontSize: cur ? "64px" : "26px", fontWeight: cur ? 700 : 400, color: cur ? "#ffffff" : "#4a5160",
@@ -463,8 +502,11 @@
   }
   const goDay = z => { z = Math.max(1, Math.min(maxDay, z)); if (z !== curDay) { stop(); showDay(z); } };
   let drag = null, wheel = 0;
-  dial.addEventListener("pointerdown", e => { drag = { y: e.clientY, d: curDay }; dial.setPointerCapture(e.pointerId); });
-  dial.addEventListener("pointermove", e => { if (drag) goDay(drag.d + Math.round((drag.y - e.clientY) / 28)); });
+  dial.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, d: curDay }; dial.setPointerCapture(e.pointerId); });
+  dial.addEventListener("pointermove", e => {
+    if (!drag) return;
+    goDay(drag.d + (sideTop ? Math.round((drag.x - e.clientX) / 40) : Math.round((drag.y - e.clientY) / 28)));
+  });
   dial.addEventListener("pointerup", () => { drag = null; });
   dial.addEventListener("pointercancel", () => { drag = null; });
   dial.addEventListener("wheel", e => {
@@ -648,6 +690,91 @@
   // =====================================================================
   // 7. Pornire
   // =====================================================================
+  // ---------- bara dintre graf si jurnal: o tragi ca sa mariesti sau micsorezi graful ----------
+  const panelBody = document.getElementById("panelBody");
+  const splitter = document.getElementById("splitter");
+  const rightBox = document.getElementById("right");
+  let rszRaf = 0;
+  function setRight(w) {
+    const max = Math.max(260, panelBody.clientWidth - 320);
+    w = Math.round(Math.max(240, Math.min(max, w)));
+    panelBody.style.setProperty("--rw", `${w}px`);
+    cancelAnimationFrame(rszRaf);
+    rszRaf = requestAnimationFrame(() => { window.dispatchEvent(new Event("resize")); net.redraw(); });
+    try { localStorage.setItem("demo_rw", String(w)); } catch (e) { /* fara memorie, nu e grav */ }
+  }
+  try { const w = Number(localStorage.getItem("demo_rw")); if (w) panelBody.style.setProperty("--rw", `${w}px`); } catch (e) { /* idem */ }
+  let split = null;
+  splitter.addEventListener("pointerdown", e => {
+    split = { x: e.clientX, w: rightBox.getBoundingClientRect().width };
+    splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag");
+  });
+  splitter.addEventListener("pointermove", e => { if (split) setRight(split.w - (e.clientX - split.x)); });
+  const endSplit = () => { if (!split) return; split = null; splitter.classList.remove("drag"); net.fit({ animation: { duration: 400 } }); };
+  splitter.addEventListener("pointerup", endSplit);
+  splitter.addEventListener("pointercancel", endSplit);
+  splitter.addEventListener("dblclick", () => { setRight(340); net.fit({ animation: { duration: 400 } }); });
+  splitter.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault(); e.stopPropagation();
+    setRight(rightBox.getBoundingClientRect().width + (e.key === "ArrowLeft" ? 40 : -40));
+  });
+
+  // ---------- bara din stanga panoului: panoul se mareste, textul urca deasupra ----------
+  const sideSplit = document.getElementById("sideSplit");
+  const sideBox = document.getElementById("side");
+  const dashBox = document.getElementById("dash");
+  let sideW = 420, sideDrag = null, sideRaf = 0;
+  try {
+    sideTop = localStorage.getItem("demo_sidetop") === "1";
+    sideW = Number(localStorage.getItem("demo_sw")) || 420;
+  } catch (e) { /* fara memorie, nu e grav */ }
+  function relayout() {
+    cancelAnimationFrame(sideRaf);
+    sideRaf = requestAnimationFrame(() => { window.dispatchEvent(new Event("resize")); net.redraw(); });
+  }
+  function applySideMode() {
+    body.classList.toggle("sidetop", sideTop);
+    dashBox.style.setProperty("--sw", `${sideW}px`);
+    document.getElementById("dialHint").textContent = sideTop ? "TRAGE STÂNGA-DREAPTA" : "TRAGE ÎN SUS SAU ÎN JOS";
+    renderDial();
+    relayout();
+    try { localStorage.setItem("demo_sidetop", sideTop ? "1" : "0"); localStorage.setItem("demo_sw", String(sideW)); } catch (e) { /* idem */ }
+  }
+  function setSide(w) {
+    if (w < 270) { sideTop = true; sideW = 420; sideDrag = null; sideSplit.classList.remove("drag"); applySideMode(); net.fit({ animation: { duration: 500 } }); return; }
+    sideW = Math.round(Math.min(Math.max(300, w), Math.max(320, innerWidth - 820)));
+    dashBox.style.setProperty("--sw", `${sideW}px`);
+    relayout();
+  }
+  sideSplit.addEventListener("pointerdown", e => {
+    sideDrag = { x: e.clientX, y: e.clientY, w: sideBox.getBoundingClientRect().width };
+    sideSplit.setPointerCapture(e.pointerId); sideSplit.classList.add("drag");
+  });
+  sideSplit.addEventListener("pointermove", e => {
+    if (!sideDrag) return;
+    if (sideTop) {
+      // cand textul e sus: tragi bara in jos si textul se intoarce in stanga
+      if (e.clientY - sideDrag.y > 60) { sideTop = false; sideW = 320; sideDrag = null; sideSplit.classList.remove("drag"); applySideMode(); net.fit({ animation: { duration: 500 } }); }
+      return;
+    }
+    setSide(sideDrag.w + (e.clientX - sideDrag.x));
+  });
+  const endSide = () => { if (!sideDrag) return; sideDrag = null; sideSplit.classList.remove("drag"); applySideMode(); net.fit({ animation: { duration: 400 } }); };
+  sideSplit.addEventListener("pointerup", endSide);
+  sideSplit.addEventListener("pointercancel", endSide);
+  sideSplit.addEventListener("dblclick", () => { sideTop = !sideTop; sideW = 420; applySideMode(); net.fit({ animation: { duration: 500 } }); });
+  sideSplit.addEventListener("keydown", e => {
+    const k = e.key;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (sideTop) { if (k === "ArrowDown" || k === "ArrowRight") { sideTop = false; sideW = 320; applySideMode(); } return; }
+    if (k === "ArrowUp") { setSide(0); return; }
+    setSide(sideBox.getBoundingClientRect().width + (k === "ArrowLeft" ? -40 : 40));
+    applySideMode();
+  });
+  applySideMode();
+
   statusBox.innerHTML = "se încarcă…";
   buildDial();
   (async () => {
