@@ -9,7 +9,10 @@ Convenția de timp, aceeași ca în sim/final.py:
   - R9: încredere deplină dacă prima_zi <= zi + 1 - PROBA
     (exemplul din document: prima întâlnire în ziua 8, indexul 7, dă „deplin” la sfârșitul zilei 21, indexul 20).
 
-Identitatea unui grup de telefoane contopite = telefonul cu cel mai mic id (ordine de text).
+Identitatea unui grup de telefoane contopite = telefonul cu cel mai mic id (ordine de text); la o provocare eșuată,
+telefonul cu cea mai multă încredere (rădăcină, statut, buletin, primul înscris).
+Provocare eșuată: grupul devine O identitate, care nu e respinsă. Backend-ul șterge din `verificati_din` telefoanele
+grupului la momentul eșecului (decizia 2: statutul se pierde); identitatea îl câștigă din nou prin martori și buget.
 """
 import math
 import statistics
@@ -186,6 +189,20 @@ def evaluate(stare, zi):
         for t in grup[1:]:
             uf.union(grup[0], t)
     identitate_a = {t: uf.root(t) for t in ids}
+    # Provocare eșuată: grupul e un singur corp, deci o singură identitate. Reprezentantul NU e simplu cel cu id-ul
+    # cel mai mic, ci telefonul cu cea mai multă încredere: rădăcină, apoi statut deja verificat, apoi buletin,
+    # apoi cine s-a înscris primul; la egalitate, id-ul mai mic. Așa omul real rămâne cu un cont folosibil.
+    if esuat_tel:
+        grupe = defaultdict(list)
+        for t, r in identitate_a.items():
+            grupe[r].append(t)
+        for r, tels in grupe.items():
+            if not (set(tels) & esuat_tel):
+                continue
+            rep = min(tels, key=lambda t: (t not in stare.radacini, t not in stare.verificati_din, not telefoane[t],
+                                           prima_zi_tel.get(t, INF), t))
+            for t in tels:
+                identitate_a[t] = rep
     membri = defaultdict(list)
     for t, r in identitate_a.items():
         membri[r].append(t)
@@ -230,7 +247,7 @@ def evaluate(stare, zi):
     fara_cont = {}
     verificati = set(radacini_set)
     for r in identitati:
-        if r in radacini_set or r in esuate:
+        if r in radacini_set:
             continue
         era = any(t in stare.verificati_din for t in membri[r])
         if not era:
@@ -254,7 +271,7 @@ def evaluate(stare, zi):
             return True
         return len((recenti[w] & ver) - {candidat, w}) >= C.MIN_MARTORI_SPONSOR
 
-    eligibil = {r for r in identitati if graf_ok[r] and cont[r] and r not in esuate}
+    eligibil = {r for r in identitati if graf_ok[r] and cont[r]}
     sponsorizari_noi, verificati_noi = [], {}
     schimbat = True
     while schimbat:
@@ -302,12 +319,12 @@ def evaluate(stare, zi):
     for r in identitati:
         if r in radacini_set:
             status[r], cod[r] = "deplin", "VERIFICAT_RADACINA"
-        elif r in esuate:
-            status[r], cod[r] = "respins", "PROVOCARE_ESUATA"
         elif r in deplin:
             status[r], cod[r] = "deplin", "VERIFICAT_DEPLIN"
         elif r in verificati:
             status[r], cod[r] = "partial", "VERIFICAT_PARTIAL_PROBA"
+        elif r in esuate:   # provocare eșuată: un singur cont, statutul se câștigă din nou prin martori și buget
+            status[r], cod[r] = "gri", "PROVOCARE_ESUATA"
         elif not graf_ok[r]:
             status[r], cod[r] = "gri", "FARA_INCREDERE_RADACINI"
         elif not cont[r]:
