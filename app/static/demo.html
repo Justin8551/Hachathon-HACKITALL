@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ești uman? · Cele trei chei · Demo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #171b22; --line: #2a303b; --text: #f2f4f8; --muted: #9aa3b2;
+    --gri: #8a919e; --partial: #f4c430; --deplin: #2fd27a; --respins: #ff4d4f; --real: #a66bff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: 20px; }
+  body { display: grid; grid-template-rows: auto auto 1fr; height: 100vh; }
+  header { display: flex; align-items: baseline; gap: 24px; padding: 14px 24px 6px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 34px; letter-spacing: .3px; }
+  .tag { font-size: 18px; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--line); white-space: nowrap; }
+  .tag.sim { border-color: var(--gri); color: #d5d9e0; }
+  .tag.live { border-color: var(--real); color: #e2d2ff; }
+  .tag.live::before { content: "● "; color: #ff3b3b; }
+  .mockflag { font-size: 16px; color: #111; background: var(--partial); padding: 3px 10px; border-radius: 6px; font-weight: 700; }
+  #controls { display: flex; align-items: center; gap: 14px; padding: 8px 24px 12px; flex-wrap: wrap; border-bottom: 2px solid var(--line); }
+  button { font: inherit; font-size: 20px; color: var(--text); background: #232934; border: 2px solid #3a4250;
+    padding: 8px 16px; border-radius: 10px; cursor: pointer; }
+  button:hover { border-color: #6b7486; }
+  button.on { background: #f2f4f8; color: #0e1116; border-color: #f2f4f8; font-weight: 700; }
+  #play { background: #1f6f4a; border-color: #2fd27a; font-weight: 700; }
+  #play.on { background: #2fd27a; color: #0e1116; }
+  #slider { width: 260px; accent-color: var(--deplin); }
+  #ziLabel { font-size: 26px; font-weight: 700; min-width: 120px; }
+  .sep { width: 2px; height: 34px; background: var(--line); }
+  main { display: grid; grid-template-columns: 1fr 470px; min-height: 0; }
+  #graph { position: relative; min-height: 0; }
+  #net { position: absolute; inset: 0; }
+  #legend { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 18px; flex-wrap: wrap;
+    background: rgba(14,17,22,.82); padding: 10px 14px; border-radius: 10px; font-size: 18px; }
+  #legend span::before { content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 50%;
+    margin-right: 7px; vertical-align: -2px; background: var(--c); }
+  #legend .dash::before { width: 26px; height: 0; border-radius: 0; border-top: 4px dashed var(--respins); background: none; vertical-align: 4px; }
+  aside { border-left: 2px solid var(--line); background: var(--panel); display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
+  #counter { padding: 16px 20px 12px; border-bottom: 2px solid var(--line); }
+  #counterTitle { font-size: 19px; color: var(--muted); }
+  #counterBig { font-size: 64px; font-weight: 800; line-height: 1.05; margin: 4px 0; }
+  #counterBig small { font-size: 22px; font-weight: 600; color: var(--muted); }
+  #counterBig.bad { color: var(--respins); } #counterBig.ok { color: var(--deplin); }
+  #counterSub { font-size: 18px; color: var(--muted); }
+  #status { padding: 8px 20px; font-size: 15px; color: var(--muted); border-bottom: 2px solid var(--line); display: flex; gap: 14px; flex-wrap: wrap; }
+  #status b.ok { color: var(--deplin); } #status b.err { color: var(--respins); }
+  #log { overflow: auto; padding: 8px 12px 16px; }
+  #log h2 { font-size: 22px; margin: 6px 8px 10px; }
+  .row { padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; background: #1d222b; border-left: 7px solid var(--gri); }
+  .row.red { border-left-color: var(--respins); } .row.green { border-left-color: var(--deplin); } .row.yellow { border-left-color: var(--partial); }
+  .row .cod { font-weight: 800; font-size: 19px; word-break: break-all; }
+  .row.red .cod { color: #ff8a8b; } .row.green .cod { color: #7ff0b0; } .row.yellow .cod { color: #ffe08a; }
+  .row .meta { font-size: 15px; color: var(--muted); }
+  .row .det { font-size: 17px; }
+  .row.new { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: #3b4352; } to { background: #1d222b; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ești uman? · Cele trei chei</h1>
+  <span class="tag sim">Orașul: rulare înregistrată a modelului (simulat)</span>
+  <span class="tag live">Oamenii din sală: live</span>
+  <span id="mockFlag" class="mockflag" hidden>DATE DE TEST (mock)</span>
+</header>
+
+<div id="controls">
+  <button id="play" title="Derulează zilele 1–N în aproximativ 40 de secunde">▶ Derulează zilele</button>
+  <input id="slider" type="range" min="1" max="21" value="1" aria-label="Ziua">
+  <span id="ziLabel">Ziua 1</span>
+  <span class="sep"></span>
+  <button class="atk" data-g="boti">Boți</button>
+  <button class="atk" data-g="carausi">Cărăuși</button>
+  <button class="atk" data-g="martori">Martori plătiți</button>
+  <button class="atk" data-g="vieti">Două vieți</button>
+</div>
+
+<main>
+  <div id="graph">
+    <div id="net"></div>
+    <div id="legend">
+      <span style="--c: var(--gri)">gri</span>
+      <span style="--c: var(--partial)">încredere parțială</span>
+      <span style="--c: var(--deplin)">încredere deplină</span>
+      <span style="--c: var(--respins)">respins</span>
+      <span style="--c: var(--real)">om din sală (live)</span>
+      <span class="dash">întâlnire respinsă</span>
+    </div>
+  </div>
+  <aside>
+    <div id="counter">
+      <div id="counterTitle">Toate atacurile · identități obținute / corpuri folosite</div>
+      <div id="counterBig">–</div>
+      <div id="counterSub"></div>
+    </div>
+    <div id="status"></div>
+    <div id="log"><h2>Jurnal /admin (live)</h2><div id="rows"></div></div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const MOCK = new URLSearchParams(location.search).get("mock") === "1";
+  const pad = z => String(z).padStart(2, "0");
+  const URLS = MOCK ? {
+    meta: "/demo/mock/replay_meta.json",
+    day: z => `/demo/mock/replay_ziua_${pad(z)}.json`,
+    graf: "/demo/mock/graf.json",
+    decizii: "/demo/mock/decizii.json",
+  } : {
+    meta: "/sim/replay/meta",
+    day: z => `/sim/replay/${z}`,
+    graf: "/graf.json",
+    decizii: "/admin/decizii.json",
+  };
+  document.getElementById("mockFlag").hidden = !MOCK;
+
+  const COLORS = { gri: "#8a919e", partial: "#f4c430", deplin: "#2fd27a", respins: "#ff4d4f", real: "#a66bff" };
+  const OK = s => s === "partial" || s === "deplin";
+  // grupurile de atacuri dupa numele din final.py (prefix)
+  const GROUPS = {
+    boti:    { title: "Boți", prefixes: ["A_", "D_", "E_", "F_", "U_"] },
+    carausi: { title: "Cărăuși", prefixes: ["K_", "L_"] },
+    martori: { title: "Martori plătiți", prefixes: ["P_", "Q_"] },
+    vieti:   { title: "Două vieți", prefixes: ["T_doua_lumi"] },
+  };
+  // corpuri folosite pe atac, dupa final.py v5 (pot fi inlocuite de "corpuri" din /sim/replay/meta, daca exista)
+  let BODIES = { A_boti_server: 0, D_complici: 0, E_buletine_clonate: 0, F_buletine_furate: 0, U_semnatura_unilaterala: 0,
+                 K_carausi: 20, K_carausi_pe_rand: 20, L_carausi_din_ziua_8: 20, P_martori_platiti: 1,
+                 Q_martori_platiti_izolati: 1, T_doua_lumi: 1 };
+  const inGroup = (atac, g) => !!atac && GROUPS[g].prefixes.some(p => atac.startsWith(p));
+
+  // ---------- graful ----------
+  const nodes = new vis.DataSet();
+  const edges = new vis.DataSet();
+  const net = new vis.Network(document.getElementById("net"), { nodes, edges }, {
+    autoResize: true,
+    interaction: { hover: false, dragView: true, zoomView: true, tooltipDelay: 150 },
+    physics: { solver: "forceAtlas2Based", forceAtlas2Based: { gravitationalConstant: -38, springLength: 60, avoidOverlap: 0.3 },
+               stabilization: { iterations: 400, fit: true } },
+    nodes: { shape: "dot", borderWidth: 0, font: { color: "#ffffff", size: 22, strokeWidth: 4, strokeColor: "#0e1116" } },
+    edges: { smooth: false, color: { color: "rgba(150,160,175,0.18)" }, width: 1, selectionWidth: 0 },
+  });
+  let stabilized = false;
+  net.once("stabilizationIterationsDone", () => { stabilized = true; net.setOptions({ physics: { enabled: false } }); });
+
+  let simNodes = {};        // id -> nod din replay (zi curenta)
+  let realNodes = {};       // id -> nod din /graf.json
+  let activeGroup = null;
+
+  function simStyle(n) {
+    const dim = activeGroup && !inGroup(n.atac, activeGroup);
+    const hit = activeGroup && inGroup(n.atac, activeGroup);
+    const c = COLORS[n.status] || COLORS.gri;
+    return { id: n.id, size: hit ? 16 : 7, color: { background: dim ? hexA(c, 0.18) : c, border: dim ? hexA(c, 0.18) : c },
+             title: n.atac ? `${n.atac} · ${n.status}` : n.status };
+  }
+  function realStyle(n, size) {
+    const c = COLORS[n.status] || COLORS.gri;
+    return { id: n.id, label: (n.label || n.id) + (n.radacina ? " ★" : ""), size: size || 30, borderWidth: 7,
+             color: { background: COLORS.real, border: c }, font: { size: 24 }, title: `${n.label || n.id} · ${n.status} · live` };
+  }
+  function hexA(hex, a) {
+    const v = parseInt(hex.slice(1), 16);
+    return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`;
+  }
+
+  // ---------- replay-ul orasului ----------
+  const days = {};          // zi -> json
+  let maxDay = 21, curDay = 1, firstReplay = true;
+
+  async function getJSON(url) {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return r.json();
+  }
+  const statusBox = document.getElementById("status");
+  const sources = { replay: "…", graf: "…", decizii: "…" };
+  function setSource(k, ok, msg) {
+    sources[k] = ok ? `<b class="ok">OK</b>` : `<b class="err" title="${msg || ""}">eroare</b>`;
+    statusBox.innerHTML = `replay: ${sources.replay} · graf live: ${sources.graf} · jurnal: ${sources.decizii}` +
+      (MOCK ? " · <b>mock</b>" : "");
+  }
+
+  async function loadMeta() {
+    try {
+      const m = await getJSON(URLS.meta);
+      maxDay = m.zile || 21;
+      if (m.corpuri && typeof m.corpuri === "object") BODIES = Object.assign({}, BODIES, m.corpuri);
+      slider.max = maxDay;
+      setSource("replay", true);
+      // incarcam toate zilele dinainte, ca derularea sa fie fluida pe scena
+      await Promise.all(Array.from({ length: maxDay }, (_, i) => i + 1).map(z =>
+        getJSON(URLS.day(z)).then(d => { days[z] = d; }).catch(e => setSource("replay", false, e.message))));
+    } catch (e) { setSource("replay", false, e.message); }
+  }
+
+  function showDay(z) {
+    const d = days[z];
+    curDay = z;
+    slider.value = z;
+    ziLabel.textContent = `Ziua ${z}`;
+    if (!d) return;
+    const next = {};
+    for (const n of d.nodes) next[n.id] = n;
+    if (firstReplay) {
+      nodes.add(d.nodes.map(simStyle));
+      edges.add(d.edges.map(e => ({ id: `s|${e.a}|${e.b}`, from: e.a, to: e.b })));
+      firstReplay = false;
+    } else {
+      const add = [], upd = [], rem = [];
+      for (const id in next) (simNodes[id] ? upd : add).push(simStyle(next[id]));
+      for (const id in simNodes) if (!next[id]) rem.push(id);
+      if (add.length) nodes.add(add); if (upd.length) nodes.update(upd); if (rem.length) nodes.remove(rem);
+      const want = new Set(d.edges.map(e => `s|${e.a}|${e.b}`));
+      const have = new Set(edges.getIds({ filter: e => String(e.id).startsWith("s|") }));
+      const addE = d.edges.filter(e => !have.has(`s|${e.a}|${e.b}`)).map(e => ({ id: `s|${e.a}|${e.b}`, from: e.a, to: e.b }));
+      const remE = [...have].filter(id => !want.has(id));
+      if (addE.length) edges.add(addE); if (remE.length) edges.remove(remE);
+    }
+    simNodes = next;
+    updateCounter();
+  }
+
+  function updateCounter() {
+    const d = days[curDay];
+    const big = document.getElementById("counterBig");
+    const title = document.getElementById("counterTitle");
+    const sub = document.getElementById("counterSub");
+    if (!d) { big.textContent = "–"; return; }
+    let ident, bodies, phones;
+    if (!activeGroup) {
+      title.textContent = "Toate atacurile · identități obținute / corpuri folosite";
+      ident = d.metrici.identitati_obtinute; bodies = d.metrici.corpuri_folosite; phones = d.metrici.telefoane_false;
+    } else {
+      title.textContent = `${GROUPS[activeGroup].title} · identități obținute / corpuri folosite`;
+      const ns = d.nodes.filter(n => inGroup(n.atac, activeGroup));
+      // daca replay-ul da "identitate" pe nod, numaram identitati distincte; altfel telefoane cu status partial/deplin
+      const okNodes = ns.filter(n => OK(n.status));
+      ident = new Set(okNodes.map(n => n.identitate || n.id)).size;
+      const names = [...new Set(ns.map(n => n.atac))];
+      bodies = names.reduce((s, a) => s + (BODIES[a] ?? 0), 0);
+      phones = ns.length;
+    }
+    big.innerHTML = `${ident} <small>/ ${bodies}</small>`;
+    big.className = ident > bodies ? "bad" : "ok";
+    sub.textContent = `${phones} telefoane false · oameni reali verificați: ${d.metrici.oameni_verificati_pct}% · simulat`;
+  }
+
+  // ---------- derularea ----------
+  const play = document.getElementById("play");
+  const slider = document.getElementById("slider");
+  const ziLabel = document.getElementById("ziLabel");
+  let timer = null;
+  function stop() { clearInterval(timer); timer = null; play.classList.remove("on"); play.textContent = "▶ Derulează zilele"; }
+  play.addEventListener("click", () => {
+    if (timer) return stop();
+    let z = curDay >= maxDay ? 0 : curDay - 1;
+    play.classList.add("on"); play.textContent = "⏸ Pauză";
+    const step = Math.max(300, Math.round(40000 / maxDay));   // tot replay-ul in ~40 s
+    const tick = () => { z += 1; showDay(z); if (z >= maxDay) stop(); };
+    tick();
+    timer = setInterval(tick, step);
+  });
+  slider.addEventListener("input", () => { stop(); showDay(+slider.value); });
+  slider.addEventListener("change", () => slider.blur());   // ca tastele 1-4 sa mearga si dupa slider
+
+  document.querySelectorAll(".atk").forEach(b => b.addEventListener("click", () => {
+    const g = b.dataset.g;
+    activeGroup = activeGroup === g ? null : g;
+    document.querySelectorAll(".atk").forEach(x => x.classList.toggle("on", x.dataset.g === activeGroup));
+    nodes.update(Object.values(simNodes).map(simStyle));
+    updateCounter();
+  }));
+
+  // ---------- oamenii din sala (live) ----------
+  async function pollGraf() {
+    try {
+      const g = await getJSON(URLS.graf);
+      setSource("graf", true);
+      const fresh = [];
+      for (const n of g.nodes) {
+        if (!realNodes[n.id]) {
+          // pozitie langa primul vecin deja desenat, ca nodul nou sa apara langa cine l-a intalnit
+          const nb = g.edges.find(e => (e.a === n.id && nodes.get(e.b)) || (e.b === n.id && nodes.get(e.a)));
+          let pos = { x: 0, y: 0 };
+          if (nb) { const other = nb.a === n.id ? nb.b : nb.a; pos = net.getPositions([other])[other] || pos; }
+          nodes.add(Object.assign(realStyle(n, 70), { x: pos.x + (Math.random() - .5) * 80, y: pos.y + (Math.random() - .5) * 80 }));
+          fresh.push(n.id);
+        } else if (realNodes[n.id].status !== n.status || realNodes[n.id].label !== n.label) {
+          nodes.update(realStyle(n));
+        }
+        realNodes[n.id] = n;
+      }
+      const want = new Set(g.edges.map(e => `r|${e.a}|${e.b}`));
+      for (const e of g.edges) {
+        const id = `r|${e.a}|${e.b}`;
+        const style = e.kind === "respins"
+          ? { color: { color: COLORS.respins }, width: 4, dashes: [10, 8] }
+          : { color: { color: "rgba(166,107,255,0.85)" }, width: 4, dashes: false };
+        if (!edges.get(id)) edges.add(Object.assign({ id, from: e.a, to: e.b }, style));
+        else edges.update(Object.assign({ id }, style));
+      }
+      edges.remove(edges.getIds({ filter: e => String(e.id).startsWith("r|") && !want.has(e.id) }));
+      fresh.forEach(animateIn);
+    } catch (e) { setSource("graf", false, e.message); }
+  }
+  function animateIn(id) {
+    let size = 70;
+    const t = setInterval(() => {
+      size -= 4;
+      if (size <= 30) { size = 30; clearInterval(t); }
+      if (realNodes[id]) nodes.update(realStyle(realNodes[id], size));
+    }, 40);
+  }
+
+  // ---------- jurnalul /admin ----------
+  const rowsBox = document.getElementById("rows");
+  const seen = new Set();
+  function tone(cod) {
+    if (/RESPINS|ESUATA|INVALIDA/.test(cod)) return "red";
+    if (/ACCEPTAT|DEPLIN|RADACINA/.test(cod)) return "green";
+    if (/ASTEAPTA|PARTIAL|PROBA|CONTOPIT|SUB_|FARA_/.test(cod)) return "yellow";
+    return "";
+  }
+  async function pollDecizii() {
+    try {
+      const list = await getJSON(URLS.decizii);
+      setSource("decizii", true);
+      const sorted = [...list].sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+      rowsBox.replaceChildren(...sorted.map(d => {
+        const key = `${d.ts}|${d.cod}|${d.subiect}`;
+        const row = document.createElement("div");
+        row.className = `row ${tone(d.cod || "")}` + (seen.size && !seen.has(key) ? " new" : "");
+        const cod = document.createElement("div"); cod.className = "cod"; cod.textContent = d.cod;
+        const meta = document.createElement("div"); meta.className = "meta";
+        meta.textContent = `ziua ${d.zi} · ${String(d.ts).slice(11, 19)} · ${d.subiect}`;
+        const det = document.createElement("div"); det.className = "det"; det.textContent = d.detalii || "";
+        row.append(cod, meta, det);
+        return row;
+      }));
+      sorted.forEach(d => seen.add(`${d.ts}|${d.cod}|${d.subiect}`));
+    } catch (e) { setSource("decizii", false, e.message); }
+  }
+
+  // ---------- pornire ----------
+  setSource("replay", true); setSource("graf", true); setSource("decizii", true);
+  statusBox.innerHTML = "se încarcă…";
+  (async () => {
+    await loadMeta();
+    showDay(1);
+    await pollGraf();
+    await pollDecizii();
+    setInterval(pollGraf, 2000);
+    setInterval(pollDecizii, 2000);
+  })();
+  // tastatura pentru prezentare: spatiu = derulare, sageti = zi inainte/inapoi, 1-4 = atacuri, 0 = toate
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" && e.key !== " ") return;
+    if (e.key === " ") { e.preventDefault(); play.click(); }
+    else if (e.key === "ArrowRight") { stop(); showDay(Math.min(maxDay, curDay + 1)); }
+    else if (e.key === "ArrowLeft") { stop(); showDay(Math.max(1, curDay - 1)); }
+    else if ("1234".includes(e.key)) document.querySelectorAll(".atk")[+e.key - 1].click();
+    else if (e.key === "0" && activeGroup) document.querySelector(`.atk[data-g="${activeGroup}"]`).click();
+  });
+})();
+</script>
+</body>
+</html>

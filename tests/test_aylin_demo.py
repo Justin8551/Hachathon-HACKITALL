@@ -1,0 +1,44 @@
+"""Aylin, pasul 2: pagina /demo si datele false servite de app/routers/demo.py.
+
+Rulare (din radacina repo-ului):  python3 -m pytest -q tests/test_aylin_demo.py
+Nu depinde de app/main.py (al lui Justin): construieste o aplicatie mica doar cu routerul /demo.
+"""
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.routers import demo
+
+app = FastAPI()
+app.include_router(demo.router)
+client = TestClient(app)
+
+
+def test_pagina_demo():
+    r = client.get("/demo")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    html = r.text
+    # cerintele de la pasul 2
+    assert "cdnjs.cloudflare.com/ajax/libs/vis-network" in html
+    assert "Orașul: rulare înregistrată a modelului (simulat)" in html
+    assert "Oamenii din sală: live" in html
+    assert "Derulează zilele" in html
+    for buton in ("Boți", "Cărăuși", "Martori plătiți", "Două vieți"):
+        assert buton in html
+    for url in ("/sim/replay/meta", "/sim/replay/", "/graf.json", "/admin/decizii.json", "/demo/mock/"):
+        assert url in html
+    assert 'get("mock") === "1"' in html
+
+
+def test_mock_servit():
+    r = client.get("/demo/mock/graf.json")
+    assert r.status_code == 200 and r.json()["nodes"]
+    r = client.get("/demo/mock/replay_ziua_01.json")
+    assert r.status_code == 200 and r.json()["zi"] == 1
+    assert client.get("/demo/mock/replay_meta.json").json()["zile"] == 21
+
+
+def test_mock_nu_iese_din_folder():
+    assert client.get("/demo/mock/nu_exista.json").status_code == 404
+    assert client.get("/demo/mock/..%2Fdemo.html").status_code == 404
+    assert client.get("/demo/mock/demo.html").status_code == 404
