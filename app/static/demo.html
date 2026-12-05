@@ -146,8 +146,11 @@
     nodes: { shape: "dot", borderWidth: 0, font: { color: "#ffffff", size: 22, strokeWidth: 4, strokeColor: "#0e1116" } },
     edges: { smooth: false, color: { color: "rgba(150,160,175,0.18)" }, width: 1, selectionWidth: 0 },
   });
-  let stabilized = false;
-  net.once("stabilizationIterationsDone", () => { stabilized = true; net.setOptions({ physics: { enabled: false } }); });
+  let stabilized = false, stabilizedResolve;
+  const stabilizedP = new Promise(r => { stabilizedResolve = r; });
+  net.once("stabilizationIterationsDone", () => {
+    stabilized = true; net.setOptions({ physics: { enabled: false } }); stabilizedResolve();
+  });
 
   let simNodes = {};        // id -> nod din replay (zi curenta)
   let realNodes = {};       // id -> nod din /graf.json
@@ -157,13 +160,15 @@
     const dim = activeGroup && !inGroup(n.atac, activeGroup);
     const hit = activeGroup && inGroup(n.atac, activeGroup);
     const c = COLORS[n.status] || COLORS.gri;
-    return { id: n.id, size: hit ? 16 : 7, color: { background: dim ? hexA(c, 0.18) : c, border: dim ? hexA(c, 0.18) : c },
+    return { id: n.id, size: hit ? 18 : 9, color: { background: dim ? hexA(c, 0.18) : c, border: dim ? hexA(c, 0.18) : c },
              title: n.atac ? `${n.atac} · ${n.status}` : n.status };
   }
   function realStyle(n, size) {
     const c = COLORS[n.status] || COLORS.gri;
-    return { id: n.id, label: (n.label || n.id) + (n.radacina ? " ★" : ""), size: size || 30, borderWidth: 7,
-             color: { background: COLORS.real, border: c }, font: { size: 24 }, title: `${n.label || n.id} · ${n.status} · live` };
+    // fixed: fizica grafului nu muta oamenii din sala; stau in zona lor
+    return { id: n.id, label: (n.label || n.id) + (n.radacina ? " ★" : ""), size: size || 60, borderWidth: 10,
+             color: { background: COLORS.real, border: c }, font: { size: 48, strokeWidth: 8 }, fixed: true,
+             title: `${n.label || n.id} · ${n.status} · live` };
   }
   function hexA(hex, a) {
     const v = parseInt(hex.slice(1), 16);
@@ -279,6 +284,30 @@
   }));
 
   // ---------- oamenii din sala (live) ----------
+  // zona lor e in stanga orasului: 3 pe rand, cu o eticheta deasupra
+  const SLOT = 240;
+  let sala = null;
+  const realOrder = [];     // ordinea in care au aparut oamenii din sala
+  function computeSala() {
+    const pos = Object.values(net.getPositions(Object.keys(simNodes)));
+    const xs = pos.map(p => p.x), ys = pos.map(p => p.y);
+    const minX = xs.length ? Math.min(...xs) : 0;
+    const minY = ys.length ? Math.min(...ys) : 0, maxY = ys.length ? Math.max(...ys) : 0;
+    sala = { x: minX - 3 * SLOT - 120, y: minY + (maxY - minY) * 0.2 };
+    const label = { id: "__sala", label: "Oamenii din sală (live)", shape: "text", fixed: true,
+                    x: sala.x + SLOT, y: sala.y - SLOT * 0.8, font: { size: 64, color: "#e2d2ff", strokeWidth: 0 } };
+    if (nodes.get("__sala")) nodes.update(label); else nodes.add(label);
+  }
+  function salaSlot(i) {
+    if (!sala) computeSala();
+    return { x: sala.x + (i % 3) * SLOT, y: sala.y + Math.floor(i / 3) * SLOT };
+  }
+  function relayoutSala() {          // dupa ce orasul s-a asezat, mutam zona salii langa el
+    computeSala();
+    nodes.update(realOrder.map((id, i) => Object.assign({ id }, salaSlot(i))));
+    net.fit({ animation: { duration: 800 } });
+  }
+  stabilizedP.then(() => { if (realOrder.length) relayoutSala(); });
   async function pollGraf() {
     try {
       const g = await getJSON(URLS.graf);
@@ -286,11 +315,8 @@
       const fresh = [];
       for (const n of g.nodes) {
         if (!realNodes[n.id]) {
-          // pozitie langa primul vecin deja desenat, ca nodul nou sa apara langa cine l-a intalnit
-          const nb = g.edges.find(e => (e.a === n.id && nodes.get(e.b)) || (e.b === n.id && nodes.get(e.a)));
-          let pos = { x: 0, y: 0 };
-          if (nb) { const other = nb.a === n.id ? nb.b : nb.a; pos = net.getPositions([other])[other] || pos; }
-          nodes.add(Object.assign(realStyle(n, 70), { x: pos.x + (Math.random() - .5) * 80, y: pos.y + (Math.random() - .5) * 80 }));
+          nodes.add(Object.assign(realStyle(n, 110), salaSlot(realOrder.length)));
+          realOrder.push(n.id);
           fresh.push(n.id);
         } else if (realNodes[n.id].status !== n.status || realNodes[n.id].label !== n.label) {
           nodes.update(realStyle(n));
@@ -308,13 +334,14 @@
       }
       edges.remove(edges.getIds({ filter: e => String(e.id).startsWith("r|") && !want.has(e.id) }));
       fresh.forEach(animateIn);
+      if (fresh.length) net.fit({ animation: { duration: 800 } });   // intra toata lumea pe ecran
     } catch (e) { setSource("graf", false, e.message); }
   }
   function animateIn(id) {
-    let size = 70;
+    let size = 110;
     const t = setInterval(() => {
-      size -= 4;
-      if (size <= 30) { size = 30; clearInterval(t); }
+      size -= 5;
+      if (size <= 60) { size = 60; clearInterval(t); }
       if (realNodes[id]) nodes.update(realStyle(realNodes[id], size));
     }, 40);
   }
@@ -354,6 +381,8 @@
   (async () => {
     await loadMeta();
     showDay(1);
+    // asteptam sa se aseze orasul (maxim 5 s), ca zona salii sa fie calculata langa el
+    await Promise.race([stabilizedP, new Promise(r => setTimeout(r, 5000))]);
     await pollGraf();
     await pollDecizii();
     setInterval(pollGraf, 2000);
