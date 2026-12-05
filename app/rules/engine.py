@@ -202,6 +202,8 @@ def evaluate(stare, zi):
         if ra != rb:
             muchii[(min(ra, rb), max(ra, rb))] += min(len(zile), C.GREUTATE_MAX)
     _, graf_ok = incredere_radacini(identitati, muchii, radacini_id)
+    if C.MOD_DEMO:   # în sală sunt 3-4 telefoane: SybilRank (R5) nu are destulă masă de încredere
+        graf_ok = {r: True for r in identitati}
 
     # ---- R6 continuitatea și R2 buletinul: pe telefon, apoi SAU în identitate
     # MOD_DEMO: R6 nu se cere (oamenii din sală nu pot acumula 7 zile de întâlniri)
