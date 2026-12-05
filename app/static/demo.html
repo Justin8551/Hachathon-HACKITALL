@@ -383,9 +383,12 @@
   const edges = new vis.DataSet();
   const net = new vis.Network(document.getElementById("net"), { nodes, edges }, {
     autoResize: true,
-    interaction: { hover: false, dragView: true, zoomView: true, tooltipDelay: 150 },
+    // datele reale au ~2.650 de noduri pe zi: fara "improvedLayout" (foarte lent peste 1.000 de noduri),
+    // iar muchiile se ascund cat timp tragi sau dai zoom, ca sa ramana fluid pe proiector
+    layout: { improvedLayout: false },
+    interaction: { hover: false, dragView: true, zoomView: true, tooltipDelay: 150, hideEdgesOnDrag: true, hideEdgesOnZoom: true },
     physics: { solver: "forceAtlas2Based", forceAtlas2Based: { gravitationalConstant: -38, springLength: 60, avoidOverlap: 0.3 },
-               stabilization: { iterations: 400, fit: true } },
+               stabilization: { iterations: 300, updateInterval: 50, fit: true } },
     nodes: { shape: "dot", borderWidth: 0, font: { color: "#ffffff", size: 22, strokeWidth: 4, strokeColor: "#0b0f14", face: "Inter Tight, system-ui, sans-serif" } },
     edges: { smooth: false, color: { color: "rgba(150,160,175,0.18)" }, width: 1, selectionWidth: 0 },
   });
