@@ -1,0 +1,8 @@
+zi,oameni_verificati_pct,izolati_verificati_pct,fara_buletin_verificati_pct,oameni_incredere_deplina_pct,izolati_incredere_deplina_pct,fara_buletin_incredere_deplina_pct,peste_corpuri_reguli,detaliu_reguli,peste_corpuri_buget_fini,detaliu_buget_fini,peste_corpuri_buget_fini_proba,detaliu_buget_fini_proba,martori_platiti_identitati_buget_fini
+1,79.5,55.4,0.0,0.0,0.0,0.0,104,"{'C_10_curieri_5_telefoane': 10, 'T_ora_2': 1, 'T_ora_5': 4, 'K_carausi_pe_rand': 80, 'P_martori_platiti': 9}",91,"{'C_10_curieri_5_telefoane': 7, 'T_ora_2': 1, 'T_ora_5': 4, 'K_carausi_pe_rand': 77, 'P_martori_platiti': 2}",0,{},3
+2,79.7,56.9,0.0,0.0,0.0,0.0,99,"{'C_10_curieri_5_telefoane': 5, 'T_ora_5': 4, 'T_zi_3': 1, 'K_carausi_pe_rand': 80, 'P_martori_platiti': 9}",90,"{'C_10_curieri_5_telefoane': 5, 'T_ora_5': 4, 'T_zi_3': 1, 'K_carausi_pe_rand': 80}",0,{},0
+3,96.7,72.3,93.4,0.0,0.0,0.0,78,"{'C_10_curieri_5_telefoane': 5, 'T_ora_5': 4, 'K_carausi_pe_rand': 60, 'P_martori_platiti': 9}",69,"{'C_10_curieri_5_telefoane': 5, 'T_ora_5': 4, 'K_carausi_pe_rand': 60}",0,{},0
+5,96.6,70.8,94.5,0.0,0.0,0.0,9,{'P_martori_platiti': 9},0,{},0,{},1
+7,99.1,92.3,98.9,97.6,80.0,96.7,10,"{'T_doua_lumi': 1, 'P_martori_platiti': 9}",1,{'T_doua_lumi': 1},1,{'T_doua_lumi': 1},1
+10,99.1,92.3,98.9,98.9,90.8,97.8,10,"{'T_doua_lumi': 1, 'P_martori_platiti': 9}",1,{'T_doua_lumi': 1},1,{'T_doua_lumi': 1},1
+14,98.7,89.2,100.0,98.7,89.2,100.0,10,"{'T_doua_lumi': 1, 'P_martori_platiti': 9}",1,{'T_doua_lumi': 1},1,{'T_doua_lumi': 1},0
