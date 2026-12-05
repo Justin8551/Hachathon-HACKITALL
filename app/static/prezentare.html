@@ -80,6 +80,9 @@
 
   #ecran-complet { position: fixed; right: 1vw; bottom: 1vh; background: #222838; color: var(--stins);
                    border: 1px solid var(--linie); border-radius: 0.6vw; padding: 0.6vh 0.8vw; font-size: 0.9vw; cursor: pointer; }
+  #spre-oras { position: fixed; right: 7.5vw; bottom: 1vh; background: #222838; color: var(--text); text-decoration: none;
+               border: 1px solid #5b4bb7; border-radius: 0.6vw; padding: 0.6vh 0.9vw; font-size: 0.9vw; }
+  #spre-oras:hover { background: #2d2560; }
   #stare { position: fixed; left: 1vw; bottom: 0.6vh; color: var(--stins); font-size: 0.85vw; }
   [hidden] { display: none !important; }
 </style>
@@ -165,6 +168,7 @@
   </section>
 </main>
 
+<a id="spre-oras" href="/demo">← Orașul simulat</a>
 <button id="ecran-complet">ecran complet</button>
 <div id="stare"></div>
 
@@ -197,6 +201,8 @@ setInterval(actualizeazaLink, 10000);
 
 $("ecran-complet").onclick = () => document.documentElement.requestFullscreen?.();
 document.addEventListener("fullscreenchange", () => { $("ecran-complet").hidden = !!document.fullscreenElement; });
+// tasta O = înapoi la orașul simulat (/demo), fără să cauți butonul pe scenă
+document.addEventListener("keydown", (e) => { if (e.key === "o" || e.key === "O") location.href = "/demo"; });
 
 // ---------- graful sălii: simulare de forțe simplă, fără biblioteci (merge lejer până la ~200 de telefoane) ----------
 const canvas = $("graf"), ctx = canvas.getContext("2d");
