@@ -1,0 +1,58 @@
+[
+ {
+  "ts": "2026-12-06T09:12:03",
+  "zi": 3,
+  "cod": "INTALNIRE_RESPINSA_SEMNATURA",
+  "subiect": "d_xx",
+  "detalii": "lipsește semnătura lui d_91bc"
+ },
+ {
+  "ts": "2026-12-06T09:11:40",
+  "zi": 3,
+  "cod": "VERIFICAT_PARTIAL_PROBA",
+  "subiect": "d_5b07",
+  "detalii": "2 martori verificați, în probă"
+ },
+ {
+  "ts": "2026-12-06T09:11:12",
+  "zi": 3,
+  "cod": "VERIFICAT_PARTIAL_PROBA",
+  "subiect": "d_1a22",
+  "detalii": "2 martori verificați, în probă"
+ },
+ {
+  "ts": "2026-12-06T09:10:55",
+  "zi": 3,
+  "cod": "ASTEAPTA_MARTORI",
+  "subiect": "d_8e19",
+  "detalii": "1 martor verificat din 2"
+ },
+ {
+  "ts": "2026-12-06T09:10:02",
+  "zi": 2,
+  "cod": "PROVOCARE_ESUATA",
+  "subiect": "d_3f10",
+  "detalii": "nu a fost confirmat în minutul cerut"
+ },
+ {
+  "ts": "2026-12-06T09:09:31",
+  "zi": 2,
+  "cod": "DELEGARE_INVALIDA",
+  "subiect": "agent_rau",
+  "detalii": "fără delegare semnată"
+ },
+ {
+  "ts": "2026-12-06T09:09:30",
+  "zi": 2,
+  "cod": "VERIFICAT_DEPLIN",
+  "subiect": "agent_bun",
+  "detalii": "delegare validă de la d_7f3a"
+ },
+ {
+  "ts": "2026-12-06T09:08:00",
+  "zi": 1,
+  "cod": "VERIFICAT_RADACINA",
+  "subiect": "d_7f3a",
+  "detalii": "rădăcină"
+ }
+]

@@ -1,0 +1,113 @@
+{
+ "zi": 3,
+ "nodes": [
+  {
+   "id": "d_7f3a",
+   "label": "Justin",
+   "kind": "real",
+   "status": "deplin",
+   "radacina": true
+  },
+  {
+   "id": "d_91bc",
+   "label": "Tibi",
+   "kind": "real",
+   "status": "deplin",
+   "radacina": true
+  },
+  {
+   "id": "d_c4e0",
+   "label": "Aylin",
+   "kind": "real",
+   "status": "deplin",
+   "radacina": true
+  },
+  {
+   "id": "d_1a22",
+   "label": "Jurat 1",
+   "kind": "real",
+   "status": "partial",
+   "radacina": false
+  },
+  {
+   "id": "d_5b07",
+   "label": "Jurat 2",
+   "kind": "real",
+   "status": "partial",
+   "radacina": false
+  },
+  {
+   "id": "d_8e19",
+   "label": "Maria",
+   "kind": "real",
+   "status": "gri",
+   "radacina": false
+  },
+  {
+   "id": "d_2c6d",
+   "label": "Radu",
+   "kind": "real",
+   "status": "gri",
+   "radacina": false
+  },
+  {
+   "id": "d_xx",
+   "label": "bot",
+   "kind": "real",
+   "status": "respins",
+   "radacina": false
+  }
+ ],
+ "edges": [
+  {
+   "a": "d_7f3a",
+   "b": "d_91bc",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_7f3a",
+   "b": "d_c4e0",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_91bc",
+   "b": "d_c4e0",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_1a22",
+   "b": "d_7f3a",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_1a22",
+   "b": "d_c4e0",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_5b07",
+   "b": "d_91bc",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_5b07",
+   "b": "d_c4e0",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_8e19",
+   "b": "d_91bc",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_2c6d",
+   "b": "d_7f3a",
+   "kind": "semnat"
+  },
+  {
+   "a": "d_xx",
+   "b": "d_91bc",
+   "kind": "respins"
+  }
+ ]
+}
