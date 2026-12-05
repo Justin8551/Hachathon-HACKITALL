@@ -416,6 +416,17 @@ def ultimele_decizii(n: int = 50) -> list:
             "SELECT ts, zi, cod, subiect, detalii FROM decizii ORDER BY id DESC LIMIT ?", (n,))]
 
 
+def numara_tot() -> dict:
+    """Totaluri pentru /prezentare, dintr-o singură conexiune."""
+    with conectare() as con:
+        return {
+            "intalniri": con.execute("SELECT COUNT(*) FROM intalniri").fetchone()[0],
+            "intalniri_respinse": con.execute("SELECT COUNT(*) FROM intalniri_respinse").fetchone()[0],
+            "delegari": con.execute("SELECT COUNT(*) FROM delegari").fetchone()[0],
+            "coduri": {r["cod"]: r["n"] for r in con.execute("SELECT cod, COUNT(*) AS n FROM decizii GROUP BY cod")},
+        }
+
+
 def ultimul_cod(subiect: str):
     with conectare() as con:
         r = con.execute("SELECT cod FROM decizii WHERE subiect=? ORDER BY id DESC LIMIT 1",

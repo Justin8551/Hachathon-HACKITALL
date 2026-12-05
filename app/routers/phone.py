@@ -1,7 +1,7 @@
 """Rutele pentru telefon: /phone (pagina) și /api/* (înscriere, întâlnire, profil)."""
 import time
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -78,7 +78,9 @@ def _ruleaza(f, *args):
 
 
 @router.get("/phone")
-def pagina_telefon():
+def pagina_telefon(request: Request):
+    from app import prezentare
+    prezentare.tine_minte_gazda(request.headers.get("host", ""), "https")   # rezervă pentru QR-ul din /prezentare
     return FileResponse("app/static/phone.html")
 
 

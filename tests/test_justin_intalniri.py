@@ -114,3 +114,38 @@ def test_cod_scurt_si_info_pentru_b():
     intalniri.alatura(info["session_id"], b.id, ts, b.semneaza(s, info["pk_a"], b.pk, ts), acum=1002.0)
     with pytest.raises(intalniri.Eroare):          # după ce B s-a alăturat, codul nu mai e valabil
         intalniri.info_sesiune(s["session_id"], acum=1003.0)
+
+
+def test_telefonul_respins_nu_mai_face_intalniri():
+    from app import ciocnire
+    a, b, c = Telefon("Ana"), Telefon("Bogdan"), Telefon("Cosmin")
+    db.seteaza_status(b.id, "respins")
+    with pytest.raises(intalniri.Eroare, match="respins"):
+        intalniri.start(b.id, acum=1000.0)                      # nu poate arăta QR
+    s = intalniri.start(a.id, acum=1000.0)
+    with pytest.raises(intalniri.Eroare, match="respins"):      # nu poate scana QR-ul altcuiva
+        intalniri.alatura(s["session_id"], b.id, "1", b.semneaza(s, a.pk, b.pk, "1"), acum=1001.0)
+    with pytest.raises(intalniri.Eroare, match="respins"):      # nu poate lovi telefoanele
+        ciocnire.atinge(b.id, acum=1002.0)
+    assert db.toate_intalnirile() == []
+    assert intalniri.profil(b.id)["respins"] is True
+    _, r = intalnire(a, c)                                      # ceilalți merg normal
+    assert r["stare"] == "acceptat"
+
+
+def test_respins_intre_semnaturi_e_oprit_la_confirmare():
+    a, b = Telefon("Ana"), Telefon("Bogdan")
+    s = intalniri.start(a.id, acum=1000.0)
+    intalniri.alatura(s["session_id"], b.id, "1", b.semneaza(s, a.pk, b.pk, "1"), acum=1001.0)
+    db.seteaza_status(b.id, "respins")                          # a picat o provocare chiar acum
+    st = intalniri.stare_sesiune(s["session_id"])
+    with pytest.raises(intalniri.Eroare, match="respins"):
+        intalniri.confirma(s["session_id"], a.semneaza(s, a.pk, b.pk, st["ts"]), acum=1002.0)
+    assert db.toate_intalnirile() == []
+
+
+def test_radacina_nu_e_blocata_niciodata():
+    a, b = Telefon("Ana"), Telefon("Bogdan")
+    db.seteaza_radacina(a.id, True); db.seteaza_status(a.id, "respins")
+    _, r = intalnire(a, b)
+    assert r["stare"] == "acceptat"

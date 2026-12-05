@@ -1,5 +1,5 @@
 """/admin (pagina), /admin/decizii.json, /graf.json și acțiunile adminului (protejate cu ADMIN_TOKEN)."""
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -118,3 +118,26 @@ def comuta_provocare_auto(c: Comutator, x_admin_token: str | None = Header(defau
     db.log_decizie("PROVOCARI_AUTOMATE_" + ("PORNITE" if c.activ else "OPRITE"), "admin",
                    "provocările pornesc singure" if c.activ else "provocările pornesc doar manual", clock.zi_curenta())
     return {"activ": c.activ}
+
+
+# ---------- Modul prezentare: cifrele sălii, mari, pentru proiector ----------
+
+@router.get("/prezentare")
+def pagina_prezentare():
+    return FileResponse("app/static/prezentare.html")
+
+
+@router.get("/prezentare.json")
+def prezentare_json():
+    from app import prezentare
+    return prezentare.date()
+
+
+@router.get("/prezentare/link")
+def prezentare_link(request: Request):
+    """Linkul de intrare pentru QR: al tunelului, chiar dacă /prezentare e deschisă pe localhost."""
+    from app import prezentare
+    gazda = request.headers.get("host", "")
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    prezentare.tine_minte_gazda(gazda, proto)
+    return prezentare.link_public(gazda, proto)

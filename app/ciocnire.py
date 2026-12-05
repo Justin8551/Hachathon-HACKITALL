@@ -97,6 +97,7 @@ def _rezolva(acum: float) -> None:
 def atinge(telefon_id: str, acum: float | None = None, t_lovire_ms: float | None = None) -> dict:
     acum = _acum(acum)
     intalniri.amprenta(telefon_id)                       # Eroare dacă telefonul nu există
+    intalniri.verifica_nu_e_respins(telefon_id)          # un telefon respins nu mai face întâlniri
     lovire = None
     if t_lovire_ms is not None and abs(t_lovire_ms / 1000 - acum) <= DECALAJ_MAX:
         lovire = t_lovire_ms / 1000

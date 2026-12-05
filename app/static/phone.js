@@ -117,6 +117,9 @@ async function actualizeazaProfil() {
     $("zi").textContent = p.zi;
     $("cod").textContent = p.ultim_cod || "";
     $("provocare").hidden = !p.provocare;
+    // telefon respins: nu mai poate face întâlniri (serverul refuză oricum); spunem clar de ce
+    for (const b of ["btn-atinge", "btn-atinge-manual", "btn-qr", "btn-scan", "btn-qr-text"]) if ($(b)) $(b).disabled = !!p.respins;
+    if (p.respins) arata("Acest telefon a fost respins: e a doua identitate a aceluiași om. Nu mai poate face întâlniri.", "err");
     if (p.provocare) $("provocare-sec").textContent = p.provocare.secunde;
   } catch (e) {
     // După „Resetare completă” în /admin, telefonul nu mai există pe server: ne reînscriem.

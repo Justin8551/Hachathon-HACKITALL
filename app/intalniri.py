@@ -52,6 +52,29 @@ def _respinge(a, b, motiv: str) -> None:
     raise Eroare(motiv)
 
 
+COD_BLOCAT = "INTALNIRE_BLOCATA_RESPINS"
+MESAJ_RESPINS = "acest telefon a fost respins (a doua identitate a aceluiași om); nu mai poate face întâlniri"
+
+
+def e_respins(telefon_id: str) -> bool:
+    """Un telefon respins (provocare picată, contopit etc.) nu mai poate face întâlniri; rădăcinile nu sunt niciodată."""
+    t = db.get_telefon(telefon_id)
+    if not t or t["radacina"]:
+        return False
+    v = db.get_verificat(telefon_id)
+    return bool(v and v["nivel"] == "respins")
+
+
+def verifica_nu_e_respins(telefon_id: str, celalalt: str | None = None) -> None:
+    if e_respins(telefon_id):
+        zi = clock.zi_curenta()
+        if celalalt:
+            db.adauga_intalnire_respinsa(telefon_id, celalalt, zi, "telefon respins")
+        db.log_decizie(COD_BLOCAT, telefon_id, f"{telefon_id} a încercat o întâlnire" +
+                       (f" cu {celalalt}" if celalalt else "") + ", dar e respins", zi)
+        raise Eroare(MESAJ_RESPINS)
+
+
 # ---------- înscriere ----------
 
 def inscriere(pubkey_jwk: dict, label: str, buletin: bool,
@@ -83,6 +106,7 @@ def inscriere(pubkey_jwk: dict, label: str, buletin: bool,
 
 def start(telefon_id: str, acum: float | None = None) -> dict:
     pk_a = amprenta(telefon_id)
+    verifica_nu_e_respins(telefon_id)
     # Cod scurt (8 caractere, fără litere ușor de confundat): QR rar, ușor de scanat și de tastat de mână.
     session_id = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
     nonce = secrets.token_urlsafe(12)
@@ -105,6 +129,8 @@ def alatura(session_id: str, telefon_id_b: str, ts: str, sig_b: str, acum: float
         _respinge(s["a"], telefon_id_b, "sesiunea a fost deja folosită")
     if telefon_id_b == s["a"]:
         _respinge(s["a"], telefon_id_b, "un telefon nu se poate întâlni cu el însuși")
+    verifica_nu_e_respins(telefon_id_b, s["a"])
+    verifica_nu_e_respins(s["a"], telefon_id_b)
     m = mesaj(session_id, s["nonce"], amprenta(s["a"]), amprenta(telefon_id_b), ts)
     if not crypto.verifica(_jwk(telefon_id_b), m, sig_b):
         _respinge(s["a"], telefon_id_b, "semnătura lui B nu e validă")
@@ -136,6 +162,8 @@ def confirma(session_id: str, sig_a: str, acum: float | None = None) -> dict:
     s = _sesiune_valida(session_id, acum)
     if s["stare"] != "semnat_b":
         _respinge(s["a"], s["b"], "nu există o semnătură a lui B de confirmat")
+    verifica_nu_e_respins(s["a"], s["b"])          # poate a picat o provocare între timp
+    verifica_nu_e_respins(s["b"], s["a"])
     m = mesaj(session_id, s["nonce"], amprenta(s["a"]), amprenta(s["b"]), s["ts_mesaj"])
     if not crypto.verifica(_jwk(s["a"]), m, sig_a):
         _respinge(s["a"], s["b"], "semnătura lui A nu e validă")
@@ -166,7 +194,7 @@ def profil(telefon_id: str) -> dict:
         status = v["nivel"]
     else:
         status = "gri"
-    return {"telefon_id": telefon_id, "label": t["label"], "status": status, "radacina": bool(t["radacina"]),
+    return {"telefon_id": telefon_id, "label": t["label"], "status": status, "respins": status == "respins", "radacina": bool(t["radacina"]),
             "buletin": bool(t["buletin"]), "nr_intalniri": db.numar_intalniri(telefon_id),
             "ultim_cod": db.ultimul_cod(telefon_id), "zi": clock.zi_curenta(),
             "provocare": provocare.pentru_telefon(telefon_id)}
