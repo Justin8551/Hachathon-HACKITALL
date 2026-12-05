@@ -18,6 +18,10 @@ class Telefon(BaseModel):
     radacina: bool = True
 
 
+class Comutator(BaseModel):
+    activ: bool
+
+
 class Grup(BaseModel):
     grup: list[str]
 
@@ -40,8 +44,9 @@ def graf_json():
 @router.get("/admin/telefoane.json")
 def telefoane():
     verif = db.toti_verificatii()
+    nr = db.numar_intalniri_toate()
     return [{**{k: t[k] for k in ("id", "label", "buletin", "radacina", "creat_zi")},
-             "status": graf.status_telefon(t, verif), "intalniri": db.numar_intalniri(t["id"])}
+             "status": graf.status_telefon(t, verif), "intalniri": nr.get(t["id"], 0)}
             for t in db.toate_telefoanele()]
 
 
@@ -98,6 +103,18 @@ def porneste_provocare(c: Grup, x_admin_token: str | None = Header(default=None)
 
 @router.get("/admin/provocari.json")
 def provocari():
-    if provocare.evalueaza():
-        rules_adapter.recalculeaza()
     return [{k: p[k] for k in ("id", "cod", "grup", "stare", "termen")} for p in db.provocari()[:10]]
+
+
+@router.get("/admin/provocare_auto")
+def stare_provocare_auto():
+    return {"activ": provocare.auto_activ()}
+
+
+@router.post("/admin/provocare_auto")
+def comuta_provocare_auto(c: Comutator, x_admin_token: str | None = Header(default=None)):
+    _verifica_token(x_admin_token)
+    provocare.seteaza_auto(c.activ)
+    db.log_decizie("PROVOCARI_AUTOMATE_" + ("PORNITE" if c.activ else "OPRITE"), "admin",
+                   "provocările pornesc singure" if c.activ else "provocările pornesc doar manual", clock.zi_curenta())
+    return {"activ": c.activ}

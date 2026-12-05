@@ -94,15 +94,40 @@ CREATE TABLE IF NOT EXISTS delegari(
 """
 
 
+class _Conexiune(sqlite3.Connection):
+    """`with conectare() as con:` face commit (sau rollback) ȘI închide conexiunea (altfel rămân deschise)."""
+
+    def __exit__(self, *exc):
+        try:
+            return super().__exit__(*exc)
+        finally:
+            self.close()
+
+
 def conectare() -> sqlite3.Connection:
-    con = sqlite3.connect(config.db_path())
+    con = sqlite3.connect(config.db_path(), timeout=15, factory=_Conexiune, check_same_thread=False)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout=15000")
+    con.execute("PRAGMA synchronous=NORMAL")      # cu WAL: rapid și sigur la o cădere a aplicației
     return con
+
+
+INDEXURI = """
+CREATE INDEX IF NOT EXISTS ix_intalniri_a ON intalniri(a);
+CREATE INDEX IF NOT EXISTS ix_intalniri_b ON intalniri(b);
+CREATE INDEX IF NOT EXISTS ix_decizii_subiect ON decizii(subiect, id);
+CREATE INDEX IF NOT EXISTS ix_provocari_stare ON provocari(stare);
+"""
 
 
 def init_db() -> None:
     with conectare() as con:
+        try:
+            con.execute("PRAGMA journal_mode=WAL")    # cititorii nu-i mai blochează pe cei care scriu
+        except sqlite3.OperationalError:
+            print("[db] WAL nepornit acum (baza e folosită de alt proces); merge și fără")
         con.executescript(SCHEMA)
+        con.executescript(INDEXURI)
 
 
 TABELE_DATE = ("telefoane", "sesiuni", "intalniri", "intalniri_respinse", "liste_auz", "sponsorizari",
@@ -177,6 +202,44 @@ def intalniri_respinse(n: int = 50) -> list:
     with conectare() as con:
         return [dict(r) for r in con.execute(
             "SELECT a, b, zi, motiv FROM intalniri_respinse ORDER BY id DESC LIMIT ?", (n,))]
+
+
+def numar_intalniri_toate() -> dict:
+    """Numărul de întâlniri pentru fiecare telefon, într-o singură interogare (pentru /admin)."""
+    with conectare() as con:
+        n = {}
+        for r in con.execute("SELECT a AS t, COUNT(*) AS c FROM intalniri GROUP BY a "
+                             "UNION ALL SELECT b AS t, COUNT(*) AS c FROM intalniri GROUP BY b"):
+            n[r["t"]] = n.get(r["t"], 0) + r["c"]
+        return n
+
+
+def get_verificat(identitate: str):
+    with conectare() as con:
+        r = con.execute("SELECT * FROM verificati WHERE identitate=?", (identitate,)).fetchone()
+        return dict(r) if r else None
+
+
+def coduri_reguli() -> dict:
+    """Ultimul cod de reguli pentru fiecare telefon (dintr-o singură citire)."""
+    with conectare() as con:
+        return {r["cheie"][len("cod_reguli:"):]: r["valoare"]
+                for r in con.execute("SELECT cheie, valoare FROM meta WHERE cheie LIKE 'cod_reguli:%'")}
+
+
+def salveaza_rezultat(statusuri: dict, coduri_noi: dict, decizii: list) -> None:
+    """Scrie statusurile schimbate, codurile noi și jurnalul într-o SINGURĂ tranzacție (rapid la 100+ telefoane)."""
+    if not (statusuri or coduri_noi or decizii):
+        return
+    ts = datetime.now().isoformat(timespec="seconds")
+    with conectare() as con:
+        con.executemany("INSERT INTO verificati(identitate, din_zi, nivel) VALUES(?,-1,?) "
+                        "ON CONFLICT(identitate) DO UPDATE SET nivel=excluded.nivel", list(statusuri.items()))
+        con.executemany("INSERT INTO meta(cheie, valoare) VALUES(?, ?) "
+                        "ON CONFLICT(cheie) DO UPDATE SET valoare=excluded.valoare",
+                        [("cod_reguli:" + k, v) for k, v in coduri_noi.items()])
+        con.executemany("INSERT INTO decizii(ts, zi, cod, subiect, detalii) VALUES(?,?,?,?,?)",
+                        [(ts, zi, cod, subiect, detalii) for cod, subiect, detalii, zi in decizii])
 
 
 def numar_intalniri(telefon: str) -> int:

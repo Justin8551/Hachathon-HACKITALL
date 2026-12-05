@@ -24,3 +24,8 @@ def stat_key_path() -> str:
 
 def admin_token() -> str:
     return os.environ.get("ADMIN_TOKEN", "schimba-ma")
+
+
+def provocare_auto_implicit() -> bool:
+    """Provocările pornesc singure? (se poate schimba și din /admin, fără repornire)"""
+    return os.environ.get("PROVOCARE_AUTO", "1") != "0"

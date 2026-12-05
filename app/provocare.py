@@ -13,7 +13,7 @@ Rezultat: PROVOCARE_TRECUTA, sau PROVOCARE_ESUATA -> grupul e tratat ca un singu
 import secrets
 import time
 
-from app import clock, db, graf
+from app import clock, config, db, graf
 
 DURATA = 60.0
 SUSPECT_SECUNDE = 120.0   # cele două atingeri la același martor, la cel mult 2 minute una de alta
@@ -41,8 +41,20 @@ def porneste(grup: list, acum: float | None = None, motiv: str = "pornită de ad
     return {"id": pid, "cod": cod, "grup": grup, "termen": acum + DURATA}
 
 
+def auto_activ() -> bool:
+    v = db.get_meta("provocare_auto")
+    return config.provocare_auto_implicit() if v is None else v == "1"
+
+
+def seteaza_auto(activ: bool) -> None:
+    db.set_meta("provocare_auto", "1" if activ else "0")
+
+
 def detecteaza(acum: float | None = None) -> list:
-    """Găsește perechile suspecte și pornește singur provocarea (o singură dată pe pereche)."""
+    """Găsește perechile suspecte și pornește singur provocarea (o singură dată pe pereche).
+    Se poate opri din /admin (de ex. cât intră publicul, când mulți stau la coadă la aceleași rădăcini)."""
+    if not auto_activ():
+        return []
     telefoane = {t["id"]: t for t in db.toate_telefoanele()}
     verif = db.toti_verificatii()
     exclusi = {i for i, t in telefoane.items() if t["radacina"]} | {k for k, v in verif.items() if v["nivel"] == "respins"}

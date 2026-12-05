@@ -153,3 +153,20 @@ def test_ramane_identitatea_cu_cea_mai_multa_incredere():
         for _ in range(3):                                       # decizia nu se mai schimbă la recalculări
             st = rules_adapter.recalculeaza()
             assert st[gabriel.id] == "respins" and st[justin.id] != "respins"
+
+
+def test_provocarile_automate_se_pot_opri_din_admin():
+    m1, m2, x1, x2 = sala()
+    provocare.seteaza_auto(False)
+    intalnire_la(x1, m1, 1000.0); intalnire_la(x2, m1, 1010.0)
+    intalnire_la(x1, m2, 1100.0); intalnire_la(x2, m2, 1105.0)
+    assert provocare.detecteaza(acum=1110.0) == []
+    provocare.seteaza_auto(True)
+    assert len(provocare.detecteaza(acum=1120.0)) == 1
+
+
+def test_provocare_auto_implicit_din_mediu(monkeypatch):
+    monkeypatch.setenv("PROVOCARE_AUTO", "0")
+    assert provocare.auto_activ() is False
+    provocare.seteaza_auto(True)
+    assert provocare.auto_activ() is True
