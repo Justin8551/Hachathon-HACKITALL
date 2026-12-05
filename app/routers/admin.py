@@ -51,6 +51,9 @@ def radacina(c: Telefon, x_admin_token: str | None = Header(default=None)):
     if not db.get_telefon(c.telefon_id):
         raise HTTPException(status_code=404, detail="telefon necunoscut")
     db.seteaza_radacina(c.telefon_id, c.radacina)
+    if not c.radacina:
+        # echipa își retrage garanția: omul e reevaluat de la zero, doar pe baza martorilor lui reali
+        db.sterge_verificat(c.telefon_id)
     db.log_decizie("RADACINA" if c.radacina else "RADACINA_SCOASA", c.telefon_id,
                    "verificat față în față de echipă", clock.zi_curenta())
     rules_adapter.recalculeaza()
