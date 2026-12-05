@@ -298,3 +298,28 @@ def test_mod_demo_nu_schimba_atacul_cu_boti_pe_rand(monkeypatch):
     st.telefoane += tel("Bot1")
     rez = evaluate(st, 6)
     assert rez.status["Bot1"] == "gri"
+
+
+def _sala_cu_gabriel():
+    """3 rădăcini în sală; Gabriel (cu buletin) are întâlniri semnate doar cu doi dintre ei."""
+    st = _sala()
+    st.telefoane += tel("Gabriel")
+    st.intalniri += zilnic("Gabriel", "Tibi", [6]) + zilnic("Gabriel", "Aylin", [6])
+    return st
+
+
+def test_mod_demo_sare_si_R5_cu_putine_telefoane(monkeypatch):
+    monkeypatch.setattr(C, "MOD_DEMO", True)
+    rez = evaluate(_sala_cu_gabriel(), 6)
+    assert rez.status["Gabriel"] == "partial"
+    assert rez.cod["Gabriel"] != "FARA_INCREDERE_RADACINI"
+
+
+def test_mod_demo_pastreaza_martorii_si_provocarea(monkeypatch):
+    """R5 sare, dar un telefon fără doi martori verificați tot rămâne gri."""
+    monkeypatch.setattr(C, "MOD_DEMO", True)
+    st = _sala()
+    st.telefoane += tel("Singuratic")
+    st.intalniri += zilnic("Singuratic", "Tibi", [6])           # un singur martor
+    rez = evaluate(st, 6)
+    assert rez.status["Singuratic"] == "gri" and rez.cod["Singuratic"] == "ASTEAPTA_MARTORI"
