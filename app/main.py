@@ -12,7 +12,7 @@ app = FastAPI(title="Hackathon 2080 · Cele trei chei")
 app.include_router(phone.router)          # Justin: /phone și /api/*
 app.include_router(admin.router)          # Justin: /admin, /admin/decizii.json, /graf.json
 from app.routers import sim;  app.include_router(sim.router)     # Tibi: /sim/*
-# from app.routers import demo; app.include_router(demo.router)    # Aylin: /demo
+from app.routers import demo; app.include_router(demo.router)    # Aylin: /demo
 
 
 @app.on_event("startup")
