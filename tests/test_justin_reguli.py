@@ -65,12 +65,14 @@ def test_adaptorul_salveaza_si_scrie_doar_schimbarile(monkeypatch):
     db.adauga_intalnire("R1", "Ana", 0, 9, "s1", "a", "b", "n1")
     db.adauga_intalnire("R2", "Ana", 0, 9, "s2", "a", "b", "n2")
     st = rules_adapter.recalculeaza()
-    assert st["Ana"] == "partial"
-    assert db.toti_verificatii()["Ana"]["nivel"] == "partial"
-    assert len(db.toate_sponsorizarile()) == 2
-    n = len(db.ultimele_decizii())
+    assert db.toti_verificatii()["Ana"]["nivel"] == st["Ana"]           # statusul se salvează, oricare e motorul
+    if rules_adapter.MOTOR == "provizoriu":                             # motorul lui Tibi are testele lui
+        assert st["Ana"] == "partial"
+        assert len(db.toate_sponsorizarile()) == 2
+        assert db.toti_verificatii()["Ana"]["din_zi"] == 0
+    s, n = len(db.toate_sponsorizarile()), len(db.ultimele_decizii())
     rules_adapter.recalculeaza()                      # nimic nou: nici sponsorizări, nici jurnal
-    assert len(db.toate_sponsorizarile()) == 2 and len(db.ultimele_decizii()) == n
+    assert len(db.toate_sponsorizarile()) == s and len(db.ultimele_decizii()) == n
 
 
 def test_graf_json_respecta_contractul():

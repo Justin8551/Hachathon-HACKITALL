@@ -32,7 +32,11 @@
 </div>
 
 <h2>Telefoane</h2>
-<table><thead><tr><th>Nume</th><th>Id</th><th>Status</th><th>Buletin</th><th>Întâlniri</th><th></th></tr></thead>
+<div class="bara" style="margin-bottom:6px">
+  <button onclick="pornesteProvocare()">Provocare manuală (rezervă) pentru cele bifate</button>
+  <span class="mic" style="color:#999">Provocările pornesc singure.</span> <span id="provocari" class="mono"></span>
+</div>
+<table><thead><tr><th></th><th>Nume</th><th>Id</th><th>Status</th><th>Buletin</th><th>Întâlniri</th><th></th></tr></thead>
 <tbody id="telefoane"></tbody></table>
 
 <h2>Decizii (ultimele 50)</h2>
@@ -41,6 +45,13 @@
 
 <script>
 let token = "";
+const bifate = new Set();
+function bifeaza(id, on) { on ? bifate.add(id) : bifate.delete(id); }
+async function pornesteProvocare() {
+  if (bifate.size < 2) { arata("Bifează cel puțin două telefoane.", "rosu"); return; }
+  await actiune("/admin/provocare", { grup: [...bifate] });
+  bifate.clear();
+}
 try { token = localStorage.getItem("adminToken") || ""; } catch (e) {}
 document.getElementById("token").value = token;
 
@@ -66,16 +77,22 @@ async function incarca() {
     const [tel, dec] = await Promise.all([fetch("/admin/telefoane.json").then((r) => r.json()),
                                           fetch("/admin/decizii.json").then((r) => r.json())]);
     document.getElementById("telefoane").innerHTML = tel.map((t) => `
-      <tr><td>${esc(t.label)}</td><td class="mono">${esc(t.id)}</td>
+      <tr><td><input type="checkbox" ${bifate.has(t.id) ? "checked" : ""} onchange="bifeaza('${esc(t.id)}', this.checked)"></td>
+      <td>${esc(t.label)}</td><td class="mono">${esc(t.id)}</td>
       <td><span class="pill ${esc(t.status)}">${esc(t.status)}${t.radacina ? " · rădăcină" : ""}</span></td>
       <td>${t.buletin ? "da" : "nu (naș)"}</td><td>${t.intalniri}</td>
       <td><button class="sec" onclick="actiune('/admin/radacina', {telefon_id: '${esc(t.id)}', radacina: ${!t.radacina}})">
         ${t.radacina ? "scoate rădăcina" : "fă rădăcină"}</button></td></tr>`).join("");
     document.getElementById("decizii").innerHTML = dec.map((d) => {
-      const cls = /RESPINS|ESUATA|INVALIDA|HONEYPOT|TOO_FAST/.test(d.cod) ? "rosu" : /ACCEPTAT|DEPLIN|RADACINA|PARTIAL/.test(d.cod) ? "verde" : "";
+      const cls = /RESPINS|ESUATA|INVALIDA|HONEYPOT|TOO_FAST/.test(d.cod) ? "rosu" : /ACCEPTAT|DEPLIN|RADACINA|PARTIAL|TRECUTA|SEMNATA/.test(d.cod) ? "verde" : "";
       return `<tr><td class="mono">${esc(d.ts.slice(11))}</td><td>${d.zi}</td><td class="mono ${cls}">${esc(d.cod)}</td>
               <td class="mono">${esc(d.subiect)}</td><td class="mono">${esc(d.detalii)}</td></tr>`;
     }).join("");
+    const pr = await fetch("/admin/provocari.json").then((r) => r.json());
+    const acum = Date.now() / 1000;
+    document.getElementById("provocari").innerHTML = pr.slice(0, 3).map((p) =>
+      `${esc(p.grup.join("+"))}: <span class="${p.stare === "trecuta" ? "verde" : p.stare === "esuata" ? "rosu" : ""}">${
+        p.stare === "activa" ? Math.max(0, Math.round(p.termen - acum)) + " s rămase" : esc(p.stare)}</span>`).join(" · ");
     const h = await fetch("/health").then((r) => r.json());
     document.getElementById("zi").textContent = h.zi;
     document.getElementById("motor").textContent = h.motor;

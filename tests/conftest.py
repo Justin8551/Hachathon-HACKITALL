@@ -1,5 +1,11 @@
 """Fiecare test primește o bază de date și o cheie „stat” temporare, ca să nu atingă datele reale."""
+import os
+
 import pytest
+
+# Testele verifică regulile complete: modul demo din .env nu se aplică aici.
+os.environ["MOD_DEMO"] = "0"
+os.environ["RADACINI_SCUTITE_SPONSOR"] = "0"
 
 
 @pytest.fixture(autouse=True)

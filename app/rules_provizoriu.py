@@ -7,7 +7,9 @@ Aplică doar o parte din reguli, suficient pentru demo:
   - R8: sponsorii sunt cei 2 martori cu cel mai mult buget (3 la 30 de zile), aleși automat (decizia 5);
   - R10: fără buletin, contează doar martorii întâlniți în >= 3 zile diferite;
   - R9: „deplin” după PROBA zile de la prima întâlnire, altfel „partial”;
-  - decizia 2: cine a fost verificat rămâne verificat.
+  - decizia 2: cine a fost verificat rămâne verificat;
+  - provocarea simultană eșuată: grupul e un singur corp, rămâne identitatea cu cea mai multă încredere
+    (aleasă când pică provocarea: status, buletin, ordinea înscrierii), restul „respins”.
 NU aplică: R3 contopirea, R5 SybilRank, R6 continuitatea, R7 complementaritatea. Acelea sunt în motorul lui Tibi.
 """
 from collections import defaultdict
@@ -26,6 +28,7 @@ class Stare:
     verificati_din: dict = field(default_factory=dict)     # {id: zi}
     fara_continuitate_zile: dict = field(default_factory=dict)
     grupuri_provocare_esuata: list = field(default_factory=list)
+    pastrati: set = field(default_factory=set)   # din fiecare grup picat: cine rămâne (decis la închiderea provocării)
 
 
 @dataclass
@@ -39,10 +42,18 @@ class Rezultat:
 
 def evaluate(stare: Stare, zi: int, proba: int = 14) -> Rezultat:
     buletin = dict(stare.telefoane)
+    ordine = {t: i for i, (t, _) in enumerate(stare.telefoane)}
+    respinsi = set()
+    for grup in stare.grupuri_provocare_esuata:
+        membri = sorted((t for t in grup if t in buletin), key=lambda t: ordine[t])
+        ramane = next((t for t in membri if t in stare.pastrati), membri[0] if membri else None)
+        respinsi |= {t for t in membri if t != ramane and t not in stare.radacini}
     martori = defaultdict(set)
     zile_pereche = defaultdict(set)
     prima = {}
     for a, b, z, _ in stare.intalniri:
+        if a in respinsi or b in respinsi:
+            continue
         martori[a].add(b); martori[b].add(a)
         zile_pereche[frozenset((a, b))].add(z)
         prima[a] = min(prima.get(a, z), z); prima[b] = min(prima.get(b, z), z)
@@ -55,12 +66,12 @@ def evaluate(stare: Stare, zi: int, proba: int = 14) -> Rezultat:
     def buget(m):
         return BUDGET - folosit[m]
 
-    verificati = set(stare.radacini) | set(stare.verificati_din)
+    verificati = (set(stare.radacini) | set(stare.verificati_din)) - respinsi
     verificati_noi, spons_noi, cod = {}, [], {}
     schimbat = True
     while schimbat:
         schimbat = False
-        candidati = sorted((t for t in buletin if t not in verificati), key=lambda t: (prima.get(t, 10**9), t))
+        candidati = sorted((t for t in buletin if t not in verificati and t not in respinsi), key=lambda t: (prima.get(t, 10**9), t))
         for t in candidati:
             vw = martori[t] & verificati
             if not buletin[t]:
@@ -81,6 +92,8 @@ def evaluate(stare: Stare, zi: int, proba: int = 14) -> Rezultat:
     for t in buletin:
         if t in stare.radacini:
             status[t], cod[t] = "deplin", "VERIFICAT_RADACINA"
+        elif t in respinsi:
+            status[t], cod[t] = "respins", "RESPINS_PROVOCARE"
         elif t in verificati:
             if prima.get(t, zi) <= zi - proba:
                 status[t], cod[t] = "deplin", "VERIFICAT_DEPLIN"
