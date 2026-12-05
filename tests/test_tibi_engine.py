@@ -235,13 +235,32 @@ def test_decizia2_statusul_se_pierde_dupa_14_zile_fara_continuitate():
     assert evaluate(stare, 6).status["Vechi"] == "gri"
 
 
-def test_provocare_esuata_contopeste_si_respinge():
+def test_provocare_esuata_un_singur_cont_nu_respins():
+    """Grupul devine o identitate; omul nu rămâne fără cont: reprezentantul își câștigă statutul din nou."""
     stare = Stare(telefoane=tel("Ion", "R2", "R3", "R4", "Maria", "Ana"), intalniri=sat(),
                   radacini=set(RADACINI), grupuri_provocare_esuata=[{"Ana", "Maria"}])
     rez = evaluate(stare, 6)
-    assert rez.identitate_a["Maria"] == "Ana"
-    assert rez.status["Ana"] == "respins" and rez.cod["Ana"] == "PROVOCARE_ESUATA"
-    assert rez.status["Maria"] == "respins"
+    assert rez.identitate_a["Maria"] == rez.identitate_a["Ana"] == "Ana"      # egalitate: id-ul mai mic
+    assert rez.status["Ana"] == "partial"                                      # cont folosibil
+    assert rez.status["Maria"] == "respins" and rez.cod["Maria"] == "CONTOPIT_CU:Ana"
+
+
+def test_provocare_esuata_pastreaza_telefonul_cu_cea_mai_multa_incredere():
+    stare = Stare(telefoane=tel("Ion", "R2", "R3", "R4", "Maria", "Ana", fara_buletin=("Ana",)), intalniri=sat(),
+                  radacini=set(RADACINI), grupuri_provocare_esuata=[{"Ana", "Maria"}])
+    assert evaluate(stare, 6).identitate_a["Ana"] == "Maria"                   # Maria are buletin
+    stare = Stare(telefoane=tel("Ion", "R2", "R3", "R4", "Maria", "Ana"), intalniri=sat(),
+                  radacini=set(RADACINI), verificati_din={"Maria": 3}, grupuri_provocare_esuata=[{"Ana", "Maria"}])
+    rez = evaluate(stare, 6)
+    assert rez.identitate_a["Ana"] == "Maria"                                  # Maria avea deja statut
+    assert rez.status["Maria"] == "partial"
+
+
+def test_provocare_esuata_fara_martori_ramane_gri_cu_cod():
+    stare = Stare(telefoane=tel("Ion", "R2", "R3", "R4", "X", "Y"), intalniri=sat(extra=zilnic("X", "Y", range(7))),
+                  radacini=set(RADACINI), grupuri_provocare_esuata=[{"X", "Y"}])
+    rez = evaluate(stare, 6)
+    assert rez.status["X"] == "gri" and rez.cod["X"] == "PROVOCARE_ESUATA"
 
 
 def test_botii_care_se_intalnesc_intre_ei_raman_o_insula():
