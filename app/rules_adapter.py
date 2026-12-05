@@ -5,7 +5,7 @@ Când Tibi pune motorul în main, nu trebuie schimbat nimic aici.
 """
 import asyncio
 
-from app import clock, config, db
+from app import clock, config, db, provocare
 
 try:
     from app.rules.engine import evaluate as _evaluate          # motorul real (Tibi)
@@ -28,21 +28,24 @@ def construieste_stare() -> "Stare":
         liste_auz=[(l["martor"], l["zi"], l["ora"], l["telefoane"]) for l in db.toate_listele_auz()],
         radacini={t["id"] for t in telefoane if t["radacina"]},
         sponsorizari=db.toate_sponsorizarile(),
-        verificati_din={k: v["din_zi"] for k, v in verif.items()},
+        verificati_din={k: v["din_zi"] for k, v in verif.items() if v["nivel"] != "respins"},
         fara_continuitate_zile={k: v["fara_continuitate"] for k, v in verif.items()},
         grupuri_provocare_esuata=db.grupuri_provocare_esuata(),
+        **({"pastrati": db.pastrati_provocari()} if MOTOR == "provizoriu" else {}),
     )
 
 
 def recalculeaza() -> dict:
     """Rulează regulile, salvează sponsorizările și statusurile, scrie în jurnal doar schimbările de cod."""
     zi = clock.zi_curenta()
+    provocare.evalueaza()            # închide provocările gata sau expirate
+    provocare.detecteaza()           # pornește singur provocări pentru perechile suspecte
     rez = _evaluate(construieste_stare(), zi)
     for martor, fin, z in rez.sponsorizari_noi:
         db.adauga_sponsorizare(martor, fin, z)
     verif = db.toti_verificatii()
     for ident, status in rez.status.items():
-        if status in ("partial", "deplin"):
+        if status in ("partial", "deplin", "respins"):
             din = verif.get(ident, {}).get("din_zi", rez.verificati_noi.get(ident, zi))
             db.seteaza_verificat(ident, din, status)
         cod = rez.cod.get(ident)

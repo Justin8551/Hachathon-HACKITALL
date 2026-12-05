@@ -100,6 +100,8 @@ async function actualizeazaProfil() {
     $("nr").textContent = p.nr_intalniri;
     $("zi").textContent = p.zi;
     $("cod").textContent = p.ultim_cod || "";
+    $("provocare").hidden = !p.provocare;
+    if (p.provocare) $("provocare-sec").textContent = p.provocare.secunde;
   } catch (e) {
     // După „Resetare completă” în /admin, telefonul nu mai există pe server: ne reînscriem.
     if (String(e.message).includes("telefon necunoscut")) { await idbClear(); location.reload(); }
@@ -251,3 +253,32 @@ $("btn-reset").onclick = async () => {
 };
 
 init();
+
+
+// ---------- Pasul 7: răspund pentru un agent AI ----------
+let cerereAgent = null;
+function mesajAgent(t, tip) { $("agent-mesaj").textContent = t; $("agent-mesaj").className = tip || ""; }
+
+$("btn-agent-vezi").onclick = async () => {
+  try {
+    const cod = $("agent-cod").value.trim().toUpperCase();
+    const c = await api("/api/agent/cerere/" + encodeURIComponent(cod));
+    cerereAgent = { cod, ...c };
+    $("agent-id").textContent = c.agent.slice(0, 10) + "…";
+    $("agent-scop").textContent = c.scop;
+    $("agent-cerere").hidden = false;
+    mesajAgent("");
+  } catch (e) { mesajAgent(e.message, "err"); }
+};
+
+$("btn-agent-semneaza").onclick = async () => {
+  if (!cerereAgent) return;
+  try {
+    const expira = String(Math.floor(Date.now() / 1000) + 3600);
+    const text = canonic({ agent: cerereAgent.agent, cod: cerereAgent.cod, expira, om: amprenta(pubJwk), scop: cerereAgent.scop });
+    const sig = await semneaza(text);
+    await api("/api/delegare", { telefon_id: telefonId, cod: cerereAgent.cod, expira, sig });
+    mesajAgent("Gata: răspunzi pentru agent o oră. Dacă îți pierzi încrederea, agentul e oprit pe loc.", "ok");
+    $("agent-cerere").hidden = true; cerereAgent = null;
+  } catch (e) { mesajAgent(e.message, "err"); }
+};

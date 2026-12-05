@@ -49,6 +49,12 @@
     </p>
   </div>
 
+  <div id="provocare" class="card" hidden style="border-color:#c53030;background:#2a1212;text-align:center">
+    <div style="font-size:20px;font-weight:600">Provocare simultană!</div>
+    <div>Atinge-te cu un martor verificat în <b id="provocare-sec">60</b> s.</div>
+    <div class="mic">Fiecare telefon suspect are nevoie de alt martor, în același minut.</div>
+  </div>
+
   <div class="card">
     <button id="btn-atinge">Atinge telefoanele</button>
     <div id="zona-atinge" hidden style="text-align:center">
@@ -77,6 +83,19 @@
     <details style="margin-top:8px"><summary class="mic">Nu se scanează? Tastează codul de sub QR</summary>
       <input id="qr-text" type="text" placeholder="ex. K7MP3QXA" maxlength="8" autocapitalize="characters" autocomplete="off">
       <button id="btn-qr-text" class="sec">Trimite codul</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <details><summary>Răspund pentru un agent AI</summary>
+      <p class="mic">Agentul îți arată un cod de 6 caractere. Doar cine are încredere deplină poate delega.</p>
+      <input id="agent-cod" type="text" placeholder="ex. K7MP3Q" maxlength="6" autocapitalize="characters" autocomplete="off">
+      <button id="btn-agent-vezi" class="sec">Vezi ce cere agentul</button>
+      <div id="agent-cerere" hidden>
+        <p>Agentul <span id="agent-id" class="mic"></span> vrea să poată: <b id="agent-scop"></b></p>
+        <button id="btn-agent-semneaza">Semnez: răspund pentru el o oră</button>
+      </div>
+      <div id="agent-mesaj"></div>
     </details>
   </div>
 

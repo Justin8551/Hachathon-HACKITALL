@@ -146,7 +146,7 @@ def get_telefon(id_: str):
 
 def toate_telefoanele() -> list:
     with conectare() as con:
-        return [dict(r) for r in con.execute("SELECT * FROM telefoane ORDER BY creat_zi, id")]
+        return [dict(r) for r in con.execute("SELECT * FROM telefoane ORDER BY creat_zi, rowid")]
 
 
 def seteaza_radacina(id_: str, valoare: bool = True) -> None:
@@ -259,10 +259,59 @@ def seteaza_ultimul_cod_reguli(identitate: str, cod: str) -> None:
     set_meta("cod_reguli:" + identitate, cod)
 
 
+def adauga_provocare(cod: str, start: float, termen: float, grup: list) -> int:
+    with conectare() as con:
+        cur = con.execute("INSERT INTO provocari(cod, termen, grup_json, raspunsuri_json, stare) VALUES(?,?,?,?,'activa')",
+                          (cod, termen, json.dumps(sorted(grup)), json.dumps({"start": start})))
+        return cur.lastrowid
+
+
+def provocari(stare: str | None = None) -> list:
+    with conectare() as con:
+        q = "SELECT * FROM provocari" + (" WHERE stare=?" if stare else "") + " ORDER BY id DESC"
+        return [{**dict(r), "grup": json.loads(r["grup_json"]), "raspunsuri": json.loads(r["raspunsuri_json"])}
+                for r in con.execute(q, (stare,) if stare else ())]
+
+
+def inchide_provocare(id_: int, stare: str, raspunsuri: dict) -> None:
+    with conectare() as con:
+        con.execute("UPDATE provocari SET stare=?, raspunsuri_json=? WHERE id=?", (stare, json.dumps(raspunsuri), id_))
+
+
+def intalniri_cu_timp() -> list:
+    """Întâlnirile acceptate, cu momentul real (din sesiune), pentru provocarea simultană."""
+    with conectare() as con:
+        return [dict(r) for r in con.execute(
+            "SELECT i.a, i.b, s.ts AS t FROM intalniri i JOIN sesiuni s ON s.session_id=i.session_id")]
+
+
+def adauga_delegare(om: str, agent_jwk: dict, scop: str, expira: float, sig: str) -> None:
+    with conectare() as con:
+        con.execute("INSERT INTO delegari(om, agent_pubkey, scop, expira, sig) VALUES(?,?,?,?,?)",
+                    (om, json.dumps(agent_jwk, sort_keys=True), scop, expira, sig))
+
+
+def delegari_agent(amprenta_agent: str) -> list:
+    with conectare() as con:
+        rez = []
+        for r in con.execute("SELECT * FROM delegari ORDER BY id DESC"):
+            jwk = json.loads(r["agent_pubkey"])
+            if f'{jwk["x"]}.{jwk["y"]}' == amprenta_agent:
+                rez.append({**dict(r), "agent_jwk": jwk})
+        return rez
+
+
 def grupuri_provocare_esuata() -> list:
     with conectare() as con:
         return [set(json.loads(r["grup_json"])) for r in
                 con.execute("SELECT grup_json FROM provocari WHERE stare='esuata'")]
+
+
+def pastrati_provocari() -> set:
+    """Din fiecare grup care a picat provocarea: identitatea păstrată (cea cu cea mai multă încredere)."""
+    with conectare() as con:
+        return {json.loads(r["raspunsuri_json"]).get("pastrat") for r in
+                con.execute("SELECT raspunsuri_json FROM provocari WHERE stare='esuata'")} - {None}
 
 
 # ---------- decizii (jurnalul pentru /admin) ----------

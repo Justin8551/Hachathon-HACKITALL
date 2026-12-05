@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app import ciocnire, intalniri, rules_adapter
+from app import ciocnire, delegare, intalniri, provocare, rules_adapter
 
 router = APIRouter()
 
@@ -42,6 +42,25 @@ class SemnaturaAtingere(BaseModel):
     sig: str
 
 
+class CerereAgent(BaseModel):
+    agent_jwk: dict
+    scop: list[str]
+
+
+class Delegare(BaseModel):
+    telefon_id: str
+    cod: str
+    expira: str
+    sig: str
+
+
+class ActiuneAgent(BaseModel):
+    agent: str          # amprenta cheii agentului: "x.y"
+    actiune: str
+    ts: str             # milisecunde, ca șir
+    sig: str
+
+
 class Unilateral(BaseModel):
     a: str
     b: str
@@ -51,7 +70,7 @@ class Unilateral(BaseModel):
 def _ruleaza(f, *args):
     try:
         return f(*args)
-    except intalniri.Eroare as e:
+    except (intalniri.Eroare, delegare.Eroare, ValueError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -117,4 +136,31 @@ def api_unilateral(c: Unilateral):
 
 @router.get("/api/profil/{telefon_id}")
 def api_profil(telefon_id: str):
+    if provocare.evalueaza():             # o provocare tocmai s-a închis: statusurile se schimbă acum
+        rules_adapter.recalculeaza()
     return _ruleaza(intalniri.profil, telefon_id)
+
+
+# ---------- Pasul 7: delegarea pentru agenți ----------
+
+@router.post("/api/agent/cerere")
+def api_cerere_agent(c: CerereAgent):
+    return _ruleaza(delegare.cerere, c.agent_jwk, c.scop)
+
+
+@router.get("/api/agent/cerere/{cod}")
+def api_vezi_cerere(cod: str):
+    return _ruleaza(delegare.vezi_cerere, cod)
+
+
+@router.post("/api/delegare")
+def api_delegare(c: Delegare):
+    return _ruleaza(delegare.semneaza, c.telefon_id, c.cod, c.expira, c.sig)
+
+
+@router.post("/agent/actiune")
+def api_actiune_agent(c: ActiuneAgent):
+    try:
+        return delegare.actiune(c.agent, c.actiune, c.ts, c.sig)
+    except delegare.Eroare as e:
+        raise HTTPException(status_code=403, detail=str(e))
