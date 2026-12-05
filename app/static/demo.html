@@ -4,108 +4,210 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ești uman? · Cele trei chei · Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
 <style>
   :root {
-    --bg: #0e1116; --panel: #171b22; --line: #2a303b; --text: #f2f4f8; --muted: #9aa3b2;
-    --gri: #8a919e; --partial: #f4c430; --deplin: #2fd27a; --respins: #ff4d4f; --real: #a66bff;
+    --bg: #05060a; --panel: #0b0f14; --card: #0f141a; --line: #1c2530; --line2: #2a2f45;
+    --text: #ffffff; --soft: #d4d8e1; --muted: #8b91a0; --violet: #7b5cff;
+    --gri: #7d8796; --partial: #f2c14e; --deplin: #3ddc97; --respins: #ff5a5f; --real: #a78bfa;
+    --sans: "Inter Tight", "Segoe UI", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: 20px; }
-  body { display: grid; grid-template-rows: auto auto 1fr; height: 100vh; }
-  header { display: flex; align-items: baseline; gap: 24px; padding: 14px 24px 6px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 34px; letter-spacing: .3px; }
-  .tag { font-size: 18px; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--line); white-space: nowrap; }
-  .tag.sim { border-color: var(--gri); color: #d5d9e0; }
-  .tag.live { border-color: var(--real); color: #e2d2ff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--text); font-family: var(--sans);
+    background: radial-gradient(1200px 700px at 70% 40%, #141026 0%, var(--bg) 60%); background-color: var(--bg); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .mono { font-family: var(--mono); letter-spacing: 2px; font-size: 13px; color: var(--muted); }
+
+  /* ---------- prima pagina: omul din triunghiuri ---------- */
+  #intro { position: fixed; inset: 0; z-index: 2; }
+  #swarm { position: absolute; right: 0; top: 0; width: 64vw; height: 100vh; transform-origin: 50% 48%;
+    transition: transform .9s cubic-bezier(.7,0,.2,1), filter .9s, opacity .9s; }
+  #swarm svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #swarm path { fill: none; stroke-width: 1.3; transform-box: fill-box; transform-origin: center;
+    transition: translate 1.1s cubic-bezier(.2,.8,.2,1); animation: gather 1.5s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes gather { from { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(.4); } to { opacity: 1; transform: none; } }
+  #swarm .float { animation: float 7s ease-in-out infinite alternate; }
+  #swarm .f1 { animation-duration: 8s; } #swarm .f2 { animation-duration: 6s; animation-direction: alternate-reverse; } #swarm .f3 { animation-duration: 9s; }
+  @keyframes float { 0% { transform: translate(0,0); } 50% { transform: translate(4px,-7px); } 100% { transform: translate(-5px,4px); } }
+  #swarm .bots { animation: drift 5s ease-in-out infinite alternate; } #swarm .b1 { animation-duration: 7s; animation-direction: alternate-reverse; }
+  @keyframes drift { from { transform: translate(0,0); opacity: .9; } to { transform: translate(26px,34px); opacity: .35; } }
+  #copy { position: absolute; left: 6vw; top: 22vh; width: min(560px, 40vw); display: flex; flex-direction: column; gap: 26px;
+    transition: transform .7s cubic-bezier(.7,0,.3,1), opacity .5s; }
+  #copy h1 { margin: 0; font-size: clamp(64px, 8vw, 112px); font-weight: 400; line-height: .95; letter-spacing: -4px; }
+  #copy p { margin: 0; font-size: 19px; line-height: 1.5; color: var(--soft); max-width: 460px; }
+  #cta { position: absolute; left: 6vw; top: 72vh; padding: 16px 28px; background: var(--violet); color: #fff; border: 0;
+    border-radius: 999px; font-size: 17px; font-weight: 500; transition: transform .8s cubic-bezier(.7,0,.2,1), opacity .8s .3s; }
+  #cta:hover { background: #8e74ff; }
+  body.fly #copy { transform: translateY(-140px); opacity: 0; }
+  body.fly #cta { transform: translate(var(--cx), var(--cy)) scale(.55); opacity: 0; }
+  body.fly #swarm { transform: translate(var(--sx), var(--sy)) scale(.1) rotate(25deg); filter: brightness(2.2); }
+  body.dash #intro { display: none; }
+
+  /* ---------- a doua pagina: centrul de comanda ---------- */
+  #dash { position: fixed; inset: 0; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 40px;
+    padding: 4vh 48px 4vh 64px; visibility: hidden; }
+  body.dash #dash { visibility: visible; }
+  #side { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  #side h2 { margin: 0; font-size: 44px; font-weight: 400; line-height: 1; letter-spacing: -2px; }
+  #side p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--soft); }
+  #atks { display: flex; flex-wrap: wrap; gap: 10px; }
+  .atk { padding: 11px 18px; border-radius: 999px; font-size: 15px; background: transparent; border: 1px solid #3a3f4c; }
+  .atk:hover { border-color: #6b7186; }
+  .atk.on { background: var(--violet); border-color: var(--violet); }
+  .atk kbd { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-right: 6px; }
+  .atk.on kbd { color: #e4dcff; }
+  #back { align-self: flex-start; padding: 6px 0; background: none; border: 0; color: var(--muted); font-size: 14px; }
+  #back:hover { color: #fff; }
+  #playRow { display: flex; align-items: center; gap: 12px; }
+  #play { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center;
+    background: transparent; border: 1px solid #3a3f4c; border-radius: 50%; }
+  #play.on { background: var(--deplin); border-color: var(--deplin); color: #06120c; }
+  #dial { position: relative; flex: none; width: 400px; height: 340px; padding: 0; background: none; border: 0;
+    overflow: hidden; color: #fff; text-align: left; cursor: ns-resize; touch-action: none; outline: none; }
+  #dial:focus-visible { box-shadow: inset 0 0 0 1px rgba(167,139,250,.45); border-radius: 12px; }
+  #dial .arc { position: absolute; left: -364px; top: -90px; width: 520px; height: 520px; border: 1px solid #2c3140; border-radius: 50%; }
+  #dial .num, #dial .dot { position: absolute; left: 0; top: 0; pointer-events: none;
+    transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .3s, font-size .3s, color .3s; }
+  #dial .num { font-family: var(--mono); line-height: 1; white-space: nowrap; transform-origin: 0 50%; }
+  #dial .dot { border-radius: 50%; }
+  #dial .info { position: absolute; left: 270px; top: 143px; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+  #dial .info b { font-size: 15px; font-weight: 600; }
+  #dial .info span { font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+  #panel { position: relative; align-self: center; height: min(780px, 92vh); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px;
+    padding: 18px; background: var(--panel); border: 1px solid var(--line2); border-radius: 26px; transform-origin: 50% 50%;
+    box-shadow: 0 60px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(123,92,255,.25), 0 0 80px rgba(123,92,255,.18); }
+  #panelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 2px 6px; }
+  #panelHead .title { font-size: 18px; font-weight: 600; }
+  #panelHead .title small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-family: var(--mono); font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid #3a4452; color: #c9d2dc; white-space: nowrap; }
+  .tag.live { border-color: var(--real); color: #ddd6fe; }
   .tag.live::before { content: "● "; color: #ff3b3b; }
-  .mockflag { font-size: 16px; color: #111; background: var(--partial); padding: 3px 10px; border-radius: 6px; font-weight: 700; }
-  #controls { display: flex; align-items: center; gap: 14px; padding: 8px 24px 12px; flex-wrap: wrap; border-bottom: 2px solid var(--line); }
-  button { font: inherit; font-size: 20px; color: var(--text); background: #232934; border: 2px solid #3a4250;
-    padding: 8px 16px; border-radius: 10px; cursor: pointer; }
-  button:hover { border-color: #6b7486; }
-  button.on { background: #f2f4f8; color: #0e1116; border-color: #f2f4f8; font-weight: 700; }
-  #play { background: #1f6f4a; border-color: #2fd27a; font-weight: 700; }
-  #play.on { background: #2fd27a; color: #0e1116; }
-  #slider { width: 260px; accent-color: var(--deplin); }
-  #ziLabel { font-size: 26px; font-weight: 700; min-width: 120px; }
-  .sep { width: 2px; height: 34px; background: var(--line); }
-  main { display: grid; grid-template-columns: 1fr 470px; min-height: 0; }
-  #graph { position: relative; min-height: 0; }
+  .mockflag { font-family: var(--mono); font-size: 12px; color: #111; background: var(--partial); padding: 5px 10px; border-radius: 6px; font-weight: 700; }
+  #panelBody { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; min-height: 0; }
+  #graph { position: relative; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   #net { position: absolute; inset: 0; }
-  #legend { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 18px; flex-wrap: wrap;
-    background: rgba(14,17,22,.82); padding: 10px 14px; border-radius: 10px; font-size: 18px; }
-  #legend span::before { content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 50%;
-    margin-right: 7px; vertical-align: -2px; background: var(--c); }
-  #legend .dash::before { width: 26px; height: 0; border-radius: 0; border-top: 4px dashed var(--respins); background: none; vertical-align: 4px; }
-  aside { border-left: 2px solid var(--line); background: var(--panel); display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
-  #counter { padding: 16px 20px 12px; border-bottom: 2px solid var(--line); }
-  #counterTitle { font-size: 19px; color: var(--muted); }
-  #counterBig { font-size: 64px; font-weight: 800; line-height: 1.05; margin: 4px 0; }
-  #counterBig small { font-size: 22px; font-weight: 600; color: var(--muted); }
-  #counterBig.bad { color: var(--respins); } #counterBig.ok { color: var(--deplin); }
-  #counterSub { font-size: 18px; color: var(--muted); }
-  #status { padding: 8px 20px; font-size: 15px; color: var(--muted); border-bottom: 2px solid var(--line); display: flex; gap: 14px; flex-wrap: wrap; }
+  #legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px;
+    background: rgba(11,15,20,.85); border-radius: 10px; font-size: 13px; color: #c9d2dc; }
+  #legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  #legend .dash::before { width: 20px; height: 0; border-radius: 0; border-top: 3px dashed var(--respins); background: none; vertical-align: 3px; }
+  #right { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  #counter { padding: 16px; border-radius: 14px; background: linear-gradient(160deg, #1b2a24, var(--card)); border: 1px solid #2c4a3c; }
+  #counter.badc { background: linear-gradient(160deg, #2e1a1d, var(--card)); border-color: #5a2a2f; }
+  #counterTitle { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  #counterBig { font-size: 72px; font-weight: 600; line-height: 1; margin: 6px 0 4px; }
+  #counterBig small { font-size: 30px; font-weight: 400; color: var(--muted); }
+  #counterBig.ok { color: var(--deplin); } #counterBig.bad { color: var(--respins); }
+  #counterSub { font-size: 13px; color: #c9d2dc; }
+  #status { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 0 4px; }
   #status b.ok { color: var(--deplin); } #status b.err { color: var(--respins); }
-  #log { overflow: auto; padding: 8px 12px 16px; }
-  #log h2 { font-size: 22px; margin: 6px 8px 10px; }
-  .row { padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; background: #1d222b; border-left: 7px solid var(--gri); }
+  #log { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+  #log h3 { margin: 4px 4px 2px; font-size: 14px; font-weight: 600; }
+  .row { padding: 10px 12px; background: #121a24; border: 1px solid #22303e; border-left: 3px solid var(--gri); border-radius: 10px; }
   .row.red { border-left-color: var(--respins); } .row.green { border-left-color: var(--deplin); } .row.yellow { border-left-color: var(--partial); }
-  .row .cod { font-weight: 800; font-size: 19px; word-break: break-all; }
-  .row.red .cod { color: #ff8a8b; } .row.green .cod { color: #7ff0b0; } .row.yellow .cod { color: #ffe08a; }
-  .row .meta { font-size: 15px; color: var(--muted); }
-  .row .det { font-size: 17px; }
+  .row .cod { font-family: var(--mono); font-size: 12px; font-weight: 700; word-break: break-all; }
+  .row.red .cod { color: var(--respins); } .row.green .cod { color: var(--deplin); } .row.yellow .cod { color: var(--partial); }
+  .row .meta { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .row .det { font-size: 12px; color: #c9d2dc; margin-top: 2px; }
   .row.new { animation: flash 1.2s ease-out; }
-  @keyframes flash { from { background: #3b4352; } to { background: #1d222b; } }
+  @keyframes flash { from { background: #2a3446; } to { background: #121a24; } }
+
+  /* ---------- tranzitia ---------- */
+  body.dash.anim #panel { animation: build 2.3s cubic-bezier(.45,0,.2,1) both; }
+  @keyframes build {
+    0% { opacity: 0; transform: perspective(1600px) rotateX(58deg) rotateZ(-38deg) scale(.12); }
+    12% { opacity: 1; }
+    50% { transform: perspective(1600px) rotateX(58deg) rotateZ(-38deg) scale(.78); }
+    99.9% { transform: perspective(1600px) rotateX(0) rotateZ(0) scale(1); }
+    100% { transform: none; }
+  }
+  body.dash.anim .drop { animation: drop .8s cubic-bezier(.2,1.3,.4,1) both; }
+  body.dash.anim #graph { animation-delay: 1s; } body.dash.anim #counter { animation-delay: 1.3s; } body.dash.anim #log { animation-delay: 1.55s; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-260px) scale(1.1); } to { opacity: 1; transform: none; } }
+  body.dash.anim #side { animation: slide .8s 2s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes slide { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    #swarm path, #swarm .float, #swarm .bots, body.dash.anim #panel, body.dash.anim .drop, body.dash.anim #side { animation: none; }
+    #swarm, #copy, #cta { transition: none; }
+  }
 </style>
 </head>
-<body>
-<header>
-  <h1>Ești uman? · Cele trei chei</h1>
-  <span class="tag sim">Orașul: rulare înregistrată a modelului (simulat)</span>
-  <span class="tag live">Oamenii din sală: live</span>
-  <span id="mockFlag" class="mockflag" hidden>DATE DE TEST (mock)</span>
-</header>
+<body class="intro">
 
-<div id="controls">
-  <button id="play" title="Derulează zilele 1–N în aproximativ 40 de secunde">▶ Derulează zilele</button>
-  <input id="slider" type="range" min="1" max="21" value="1" aria-label="Ziua">
-  <span id="ziLabel">Ziua 1</span>
-  <span class="sep"></span>
-  <button class="atk" data-g="boti">Boți</button>
-  <button class="atk" data-g="carausi">Cărăuși</button>
-  <button class="atk" data-g="martori">Martori plătiți</button>
-  <button class="atk" data-g="vieti">Două vieți</button>
-</div>
+<section id="intro" aria-label="Introducere">
+  <div id="swarm"></div>
+  <div id="copy">
+    <h1>Ești<br>uman?</h1>
+    <div class="mono">UN CORP · O IDENTITATE</div>
+    <p>Un oraș de 300 de oameni și 40 de boți. Trei chei: corpul, martorii, buletinul. Boții nu au corp, așa că rămân pe dinafară.</p>
+  </div>
+  <button id="cta">Pornește simularea</button>
+</section>
 
-<main>
-  <div id="graph">
-    <div id="net"></div>
-    <div id="legend">
-      <span style="--c: var(--gri)">gri</span>
-      <span style="--c: var(--partial)">încredere parțială</span>
-      <span style="--c: var(--deplin)">încredere deplină</span>
-      <span style="--c: var(--respins)">respins</span>
-      <span style="--c: var(--real)">om din sală (live)</span>
-      <span class="dash">întâlnire respinsă</span>
+<section id="dash" aria-label="Centrul de comandă">
+  <div id="side">
+    <div class="mono" id="sideLabel">CENTRUL DE COMANDĂ · ZIUA 1 / 21</div>
+    <h2>Încearcă să păcălești orașul.</h2>
+    <p>Alege un atac. Contorul arată câte identități a obținut atacatorul pentru câte corpuri reale a folosit.</p>
+    <div id="atks">
+      <button class="atk" data-g="boti"><kbd>1</kbd>Boți</button>
+      <button class="atk" data-g="carausi"><kbd>2</kbd>Cărăuși</button>
+      <button class="atk" data-g="martori"><kbd>3</kbd>Martori plătiți</button>
+      <button class="atk" data-g="vieti"><kbd>4</kbd>Două vieți</button>
+    </div>
+    <button id="back">↺ Înapoi la intro</button>
+    <div id="playRow">
+      <button id="play" title="Derulează zilele 1–N în aproximativ 40 de secunde" aria-label="Derulează zilele"></button>
+      <span class="mono" style="font-size: 11px; letter-spacing: 1.5px">TRAGE ÎN SUS SAU ÎN JOS</span>
+    </div>
+    <button id="dial" aria-label="Ziua 1 din 21. Trage în sus sau în jos, sau folosește săgețile.">
+      <span class="arc"></span>
+      <span class="info"><b id="dialDay">Ziua 1</b><span id="dialStats">–</span></span>
+    </button>
+  </div>
+
+  <div id="panel">
+    <div id="panelHead">
+      <span class="title">Ești uman? <small>· centrul de comandă</small></span>
+      <span class="tags">
+        <span class="tag">Orașul: rulare înregistrată a modelului (simulat)</span>
+        <span class="tag live">Oamenii din sală: live</span>
+        <span id="mockFlag" class="mockflag" hidden>DATE DE TEST (mock)</span>
+      </span>
+    </div>
+    <div id="panelBody">
+      <div id="graph" class="drop">
+        <div id="net"></div>
+        <div id="legend">
+          <span style="--c: var(--gri)">gri</span>
+          <span style="--c: var(--partial)">parțial</span>
+          <span style="--c: var(--deplin)">deplin</span>
+          <span style="--c: var(--respins)">respins</span>
+          <span style="--c: var(--real)">om din sală (live)</span>
+          <span class="dash">întâlnire respinsă</span>
+        </div>
+      </div>
+      <div id="right">
+        <div id="counter" class="drop">
+          <div id="counterTitle">Toate atacurile · identități obținute / corpuri folosite</div>
+          <div id="counterBig">–</div>
+          <div id="counterSub"></div>
+        </div>
+        <div id="status"></div>
+        <div id="log" class="drop"><h3>Jurnal /admin (live)</h3><div id="rows" style="display: flex; flex-direction: column; gap: 8px"></div></div>
+      </div>
     </div>
   </div>
-  <aside>
-    <div id="counter">
-      <div id="counterTitle">Toate atacurile · identități obținute / corpuri folosite</div>
-      <div id="counterBig">–</div>
-      <div id="counterSub"></div>
-    </div>
-    <div id="status"></div>
-    <div id="log"><h2>Jurnal /admin (live)</h2><div id="rows"></div></div>
-  </aside>
-</main>
+</section>
 
 <script>
 (() => {
   "use strict";
-  const MOCK = new URLSearchParams(location.search).get("mock") === "1";
+  const params = new URLSearchParams(location.search);
+  const MOCK = params.get("mock") === "1";
   const pad = z => String(z).padStart(2, "0");
   const URLS = MOCK ? {
     meta: "/demo/mock/replay_meta.json",
@@ -119,8 +221,9 @@
     decizii: "/admin/decizii.json",
   };
   document.getElementById("mockFlag").hidden = !MOCK;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const COLORS = { gri: "#8a919e", partial: "#f4c430", deplin: "#2fd27a", respins: "#ff4d4f", real: "#a66bff" };
+  const COLORS = { gri: "#7d8796", partial: "#f2c14e", deplin: "#3ddc97", respins: "#ff5a5f", real: "#a78bfa" };
   const OK = s => s === "partial" || s === "deplin";
   // grupurile de atacuri dupa numele din final.py (prefix)
   const GROUPS = {
@@ -135,7 +238,120 @@
                  Q_martori_platiti_izolati: 1, T_doua_lumi: 1 };
   const inGroup = (atac, g) => !!atac && GROUPS[g].prefixes.some(p => atac.startsWith(p));
 
-  // ---------- graful ----------
+  // =====================================================================
+  // 1. Prima pagina: omul din triunghiuri (desenat o singura data, in SVG)
+  // =====================================================================
+  const SW = 920, SH = 900, NS = "http://www.w3.org/2000/svg";
+  const TRI = { deplin: COLORS.deplin, partial: "#ffcf4a", live: "#a983ff", gri: "#c9cfdb", respins: "#ff4d6d" };
+  const swarmBox = document.getElementById("swarm");
+  const particles = [];
+  (function drawSwarm() {
+    let seed = 3;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const uni = (a, b) => a + rnd() * (b - a);
+    const cx = 470, cy = 430, s = 175;
+    const inside = (x, y) =>
+      (x - cx) ** 2 + (y - (cy - 1.05 * s)) ** 2 < (0.62 * s) ** 2 ||
+      (Math.abs(x - cx) < 0.26 * s && y > cy - 0.55 * s && y < cy - 0.05 * s) ||
+      (y > cy - 0.1 * s && ((x - cx) / (1.55 * s)) ** 2 + ((y - (cy + 0.95 * s)) / (1.05 * s)) ** 2 < 1);
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${SW} ${SH}`);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Un om desenat din sute de triunghiuri: oamenii verificați formează corpul, boții roșii cad în afară");
+    const groups = [0, 1, 2, 3].map(i => { const g = document.createElementNS(NS, "g"); g.setAttribute("class", `float f${i}`); svg.appendChild(g); return g; });
+    const bots = [0, 1].map(i => { const g = document.createElementNS(NS, "g"); g.setAttribute("class", `bots b${i}`); svg.appendChild(g); return g; });
+    const tri = (x, y, r, a, c, o) => {
+      const p = document.createElementNS(NS, "path");
+      const pts = [0, 1, 2].map(k => [x + r * Math.cos(a + k * 2.094), y + r * Math.sin(a + k * 2.094)]);
+      p.setAttribute("d", `M${pts[0][0].toFixed(0)} ${pts[0][1].toFixed(0)}L${pts[1][0].toFixed(0)} ${pts[1][1].toFixed(0)}L${pts[2][0].toFixed(0)} ${pts[2][1].toFixed(0)}Z`);
+      p.setAttribute("stroke", c); p.setAttribute("stroke-opacity", o.toFixed(2));
+      return p;
+    };
+    let k = 0;
+    while (k < 700) {
+      const x = uni(cx - 1.7 * s, cx + 1.7 * s), y = uni(cy - 1.8 * s, Math.min(SH, cy + 2 * s));
+      if (!inside(x, y)) continue;
+      k++;
+      const edge = [[14, 0], [-14, 0], [0, 14], [0, -14]].filter(([dx, dy]) => inside(x + dx, y + dy)).length;
+      const u = rnd();
+      const st = edge < 4 && u < .55 ? "partial" : u < .22 ? "live" : u < .55 ? "deplin" : u < .85 ? "gri" : "partial";
+      const p = tri(x, y, uni(2.5, 6.5), uni(0, 6.3), TRI[st], uni(.55, 1));
+      const a2 = uni(0, 6.3), d2 = uni(380, 820);
+      p.style.setProperty("--fx", `${(Math.cos(a2) * d2).toFixed(0)}px`);
+      p.style.setProperty("--fy", `${(Math.sin(a2) * d2 * 0.7).toFixed(0)}px`);
+      p.style.setProperty("--fr", `${uni(-300, 300).toFixed(0)}deg`);
+      p.style.animationDelay = `${uni(0, 1.3).toFixed(2)}s`;
+      groups[Math.floor(rnd() * 4)].appendChild(p);
+      particles.push({ el: p, x, y, on: false });
+    }
+    for (let i = 0; i < 170; i++) {
+      const a = uni(0, 6.3), d = s * uni(1.9, 3.6);
+      const x = cx + Math.cos(a) * d * 1.2, y = cy - 0.3 * s + Math.sin(a) * d * 0.8;
+      if (x < 0 || x > SW || y < 0 || y > SH) continue;
+      const p = tri(x, y, uni(2, 8), uni(0, 6.3), rnd() < .6 ? TRI.respins : TRI.gri, uni(.25, .8));
+      p.style.animation = "none";
+      bots[i % 2].appendChild(p);
+    }
+    swarmBox.appendChild(svg);
+
+    // punctele se dau putin la o parte din fata mouse-ului
+    let raf = 0;
+    const push = (mx, my) => {
+      const R = 100, F = 22;
+      for (const q of particles) {
+        const dx = q.x - mx, dy = q.y - my, dd = Math.hypot(dx, dy);
+        if (dd < R && dd > 0.1) { const f = Math.pow(1 - dd / R, 1.6) * F; q.el.style.translate = `${(dx / dd * f).toFixed(1)}px ${(dy / dd * f).toFixed(1)}px`; q.on = true; }
+        else if (q.on) { q.el.style.translate = ""; q.on = false; }
+      }
+    };
+    swarmBox.addEventListener("pointermove", e => {
+      const m = svg.getScreenCTM(); if (!m) return;
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(() => push(pt.x, pt.y));
+    });
+    swarmBox.addEventListener("pointerleave", () => { cancelAnimationFrame(raf); push(-9999, -9999); });
+  })();
+
+  // =====================================================================
+  // 2. Tranzitia: intro -> centrul de comanda
+  // =====================================================================
+  const body = document.body;
+  const panel = document.getElementById("panel");
+  let phase = "intro", tFly = null, tPlay = null;
+  function center(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function startDemo(instant) {
+    if (phase !== "intro") return;
+    clearTimeout(tFly); clearTimeout(tPlay);
+    stop(); showDay(1);
+    if (instant || reduceMotion) { goDash(false); return; }
+    // omuletul se strange spre mijlocul panoului, butonul zboara spre coltul din dreapta sus
+    const sw = center(swarmBox), pc = center(panel), cta = center(document.getElementById("cta"));
+    body.style.setProperty("--sx", `${pc.x - sw.x}px`); body.style.setProperty("--sy", `${pc.y - sw.y}px`);
+    body.style.setProperty("--cx", `${innerWidth - 120 - cta.x}px`); body.style.setProperty("--cy", `${40 - cta.y}px`);
+    phase = "fly"; body.className = "intro fly";
+    tFly = setTimeout(() => goDash(true), 950);
+  }
+  function goDash(animate) {
+    phase = "dash";
+    body.className = "dash" + (animate ? " anim" : "");
+    net.redraw(); net.fit();
+    if (animate) tPlay = setTimeout(() => { if (!timer) play.click(); }, 2600);
+  }
+  function backToIntro() {
+    clearTimeout(tFly); clearTimeout(tPlay); stop();
+    phase = "intro";
+    body.className = "intro";
+    // repornim animatia de adunare a punctelor
+    particles.forEach(q => { q.el.style.animation = "none"; });
+    void swarmBox.offsetWidth;
+    particles.forEach(q => { q.el.style.animation = ""; });
+  }
+  document.getElementById("cta").addEventListener("click", () => startDemo(false));
+  document.getElementById("back").addEventListener("click", backToIntro);
+
+  // =====================================================================
+  // 3. Graful (vis-network), ca inainte
+  // =====================================================================
   const nodes = new vis.DataSet();
   const edges = new vis.DataSet();
   const net = new vis.Network(document.getElementById("net"), { nodes, edges }, {
@@ -143,14 +359,12 @@
     interaction: { hover: false, dragView: true, zoomView: true, tooltipDelay: 150 },
     physics: { solver: "forceAtlas2Based", forceAtlas2Based: { gravitationalConstant: -38, springLength: 60, avoidOverlap: 0.3 },
                stabilization: { iterations: 400, fit: true } },
-    nodes: { shape: "dot", borderWidth: 0, font: { color: "#ffffff", size: 22, strokeWidth: 4, strokeColor: "#0e1116" } },
+    nodes: { shape: "dot", borderWidth: 0, font: { color: "#ffffff", size: 22, strokeWidth: 4, strokeColor: "#0b0f14", face: "Inter Tight, system-ui, sans-serif" } },
     edges: { smooth: false, color: { color: "rgba(150,160,175,0.18)" }, width: 1, selectionWidth: 0 },
   });
-  let stabilized = false, stabilizedResolve;
+  let stabilizedResolve;
   const stabilizedP = new Promise(r => { stabilizedResolve = r; });
-  net.once("stabilizationIterationsDone", () => {
-    stabilized = true; net.setOptions({ physics: { enabled: false } }); stabilizedResolve();
-  });
+  net.once("stabilizationIterationsDone", () => { net.setOptions({ physics: { enabled: false } }); stabilizedResolve(); });
 
   let simNodes = {};        // id -> nod din replay (zi curenta)
   let realNodes = {};       // id -> nod din /graf.json
@@ -175,7 +389,9 @@
     return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`;
   }
 
-  // ---------- replay-ul orasului ----------
+  // =====================================================================
+  // 4. Replay-ul orasului + roata cu zile
+  // =====================================================================
   const days = {};          // zi -> json
   let maxDay = 21, curDay = 1, firstReplay = true;
 
@@ -197,7 +413,7 @@
       const m = await getJSON(URLS.meta);
       maxDay = m.zile || 21;
       if (m.corpuri && typeof m.corpuri === "object") BODIES = Object.assign({}, BODIES, m.corpuri);
-      slider.max = maxDay;
+      buildDial();
       setSource("replay", true);
       // incarcam toate zilele dinainte, ca derularea sa fie fluida pe scena
       await Promise.all(Array.from({ length: maxDay }, (_, i) => i + 1).map(z =>
@@ -205,11 +421,62 @@
     } catch (e) { setSource("replay", false, e.message); }
   }
 
+  // --- roata cu zile (in stanga, sub "Inapoi la intro") ---
+  const dial = document.getElementById("dial");
+  const dialDay = document.getElementById("dialDay");
+  const dialStats = document.getElementById("dialStats");
+  const sideLabel = document.getElementById("sideLabel");
+  let dialItems = [];
+  const DCX = -104, DCY = 170, DR = 260, STEP = 13 * Math.PI / 180;
+  function buildDial() {
+    dialItems.forEach(it => { it.num.remove(); it.dot.remove(); });
+    dialItems = [];
+    for (let d = 1; d <= maxDay; d++) {
+      const dot = document.createElement("span"); dot.className = "dot";
+      const num = document.createElement("span"); num.className = "num"; num.textContent = pad(d);
+      dial.append(dot, num);
+      dialItems.push({ d, dot, num });
+    }
+    renderDial();
+  }
+  function renderDial() {
+    for (const { d, dot, num } of dialItems) {
+      const off = d - curDay, a = off * STEP, far = Math.abs(off) > 5, cur = off === 0;
+      const x = DCX + Math.cos(a) * DR, y = DCY + Math.sin(a) * DR;
+      const tx = DCX + Math.cos(a) * (DR + 22), ty = DCY + Math.sin(a) * (DR + 22);
+      const ds = cur ? 8 : 4;
+      Object.assign(dot.style, { width: `${ds}px`, height: `${ds}px`, background: cur ? "#ffffff" : "#4a5160",
+        transform: `translate(${(x - ds / 2).toFixed(1)}px, ${(y - ds / 2).toFixed(1)}px)`, opacity: far ? 0 : 1 });
+      Object.assign(num.style, { fontSize: cur ? "64px" : "26px", fontWeight: cur ? 700 : 400, color: cur ? "#ffffff" : "#4a5160",
+        transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) translateY(-50%) rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`,
+        opacity: far ? 0 : (cur ? 1 : 1 - Math.abs(off) * 0.14) });
+    }
+    dialDay.textContent = `Ziua ${curDay}`;
+    sideLabel.textContent = `CENTRUL DE COMANDĂ · ZIUA ${curDay} / ${maxDay}`;
+    dial.setAttribute("aria-label", `Ziua ${curDay} din ${maxDay}. Trage în sus sau în jos, sau folosește săgețile.`);
+    const d = days[curDay];
+    if (d) {
+      const c = { deplin: 0, partial: 0, respins: 0 };
+      for (const n of d.nodes) if (n.status in c) c[n.status]++;
+      dialStats.innerHTML = `${c.deplin} deplin<br>${c.partial} parțial<br>${c.respins} respinși`;
+    }
+  }
+  const goDay = z => { z = Math.max(1, Math.min(maxDay, z)); if (z !== curDay) { stop(); showDay(z); } };
+  let drag = null, wheel = 0;
+  dial.addEventListener("pointerdown", e => { drag = { y: e.clientY, d: curDay }; dial.setPointerCapture(e.pointerId); });
+  dial.addEventListener("pointermove", e => { if (drag) goDay(drag.d + Math.round((drag.y - e.clientY) / 28)); });
+  dial.addEventListener("pointerup", () => { drag = null; });
+  dial.addEventListener("pointercancel", () => { drag = null; });
+  dial.addEventListener("wheel", e => {
+    e.preventDefault();
+    wheel += e.deltaY;
+    if (Math.abs(wheel) >= 40) { goDay(curDay + (wheel > 0 ? 1 : -1)); wheel = 0; }
+  }, { passive: false });
+
   function showDay(z) {
     const d = days[z];
     curDay = z;
-    slider.value = z;
-    ziLabel.textContent = `Ziua ${z}`;
+    renderDial();
     if (!d) return;
     const next = {};
     for (const n of d.nodes) next[n.id] = n;
@@ -254,26 +521,26 @@
     }
     big.innerHTML = `${ident} <small>/ ${bodies}</small>`;
     big.className = ident > bodies ? "bad" : "ok";
+    document.getElementById("counter").classList.toggle("badc", ident > bodies);
     sub.textContent = `${phones} telefoane false · oameni reali verificați: ${d.metrici.oameni_verificati_pct}% · simulat`;
   }
 
-  // ---------- derularea ----------
+  // ---------- derularea (butonul mic de langa roata) ----------
   const play = document.getElementById("play");
-  const slider = document.getElementById("slider");
-  const ziLabel = document.getElementById("ziLabel");
+  const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
+  const ICON_PAUSE = '<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" fill="currentColor"/><rect x="8.5" y="2" width="3" height="10" fill="currentColor"/></svg>';
+  play.innerHTML = ICON_PLAY;
   let timer = null;
-  function stop() { clearInterval(timer); timer = null; play.classList.remove("on"); play.textContent = "▶ Derulează zilele"; }
+  function stop() { clearInterval(timer); timer = null; play.classList.remove("on"); play.innerHTML = ICON_PLAY; play.setAttribute("aria-label", "Derulează zilele"); }
   play.addEventListener("click", () => {
     if (timer) return stop();
     let z = curDay >= maxDay ? 0 : curDay - 1;
-    play.classList.add("on"); play.textContent = "⏸ Pauză";
+    play.classList.add("on"); play.innerHTML = ICON_PAUSE; play.setAttribute("aria-label", "Pauză");
     const step = Math.max(300, Math.round(40000 / maxDay));   // tot replay-ul in ~40 s
     const tick = () => { z += 1; showDay(z); if (z >= maxDay) stop(); };
     tick();
     timer = setInterval(tick, step);
   });
-  slider.addEventListener("input", () => { stop(); showDay(+slider.value); });
-  slider.addEventListener("change", () => slider.blur());   // ca tastele 1-4 sa mearga si dupa slider
 
   document.querySelectorAll(".atk").forEach(b => b.addEventListener("click", () => {
     const g = b.dataset.g;
@@ -283,8 +550,9 @@
     updateCounter();
   }));
 
-  // ---------- oamenii din sala (live) ----------
-  // zona lor e in stanga orasului: 3 pe rand, cu o eticheta deasupra
+  // =====================================================================
+  // 5. Oamenii din sala (live), ca inainte
+  // =====================================================================
   const SLOT = 240;
   let sala = null;
   const realOrder = [];     // ordinea in care au aparut oamenii din sala
@@ -295,7 +563,7 @@
     const minY = ys.length ? Math.min(...ys) : 0, maxY = ys.length ? Math.max(...ys) : 0;
     sala = { x: minX - 3 * SLOT - 120, y: minY + (maxY - minY) * 0.2 };
     const label = { id: "__sala", label: "Oamenii din sală (live)", shape: "text", fixed: true,
-                    x: sala.x + SLOT, y: sala.y - SLOT * 0.8, font: { size: 64, color: "#e2d2ff", strokeWidth: 0 } };
+                    x: sala.x + SLOT, y: sala.y - SLOT * 0.8, font: { size: 64, color: "#ddd6fe", strokeWidth: 0 } };
     if (nodes.get("__sala")) nodes.update(label); else nodes.add(label);
   }
   function salaSlot(i) {
@@ -328,7 +596,7 @@
         const id = `r|${e.a}|${e.b}`;
         const style = e.kind === "respins"
           ? { color: { color: COLORS.respins }, width: 4, dashes: [10, 8] }
-          : { color: { color: "rgba(166,107,255,0.85)" }, width: 4, dashes: false };
+          : { color: { color: "rgba(167,139,250,0.85)" }, width: 4, dashes: false };
         if (!edges.get(id)) edges.add(Object.assign({ id, from: e.a, to: e.b }, style));
         else edges.update(Object.assign({ id }, style));
       }
@@ -346,7 +614,9 @@
     }, 40);
   }
 
-  // ---------- jurnalul /admin ----------
+  // =====================================================================
+  // 6. Jurnalul /admin, ca inainte
+  // =====================================================================
   const rowsBox = document.getElementById("rows");
   const seen = new Set();
   function tone(cod) {
@@ -375,9 +645,11 @@
     } catch (e) { setSource("decizii", false, e.message); }
   }
 
-  // ---------- pornire ----------
-  setSource("replay", true); setSource("graf", true); setSource("decizii", true);
+  // =====================================================================
+  // 7. Pornire
+  // =====================================================================
   statusBox.innerHTML = "se încarcă…";
+  buildDial();
   (async () => {
     await loadMeta();
     showDay(1);
@@ -388,14 +660,24 @@
     setInterval(pollGraf, 2000);
     setInterval(pollDecizii, 2000);
   })();
-  // tastatura pentru prezentare: spatiu = derulare, sageti = zi inainte/inapoi, 1-4 = atacuri, 0 = toate
+  // ?intro=0 sare direct la centrul de comanda (util pentru inregistrarea video de rezerva)
+  if (params.get("intro") === "0") startDemo(true);
+
+  // tastatura pentru prezentare:
+  //   pe intro: Enter sau spatiu = Porneste simularea
+  //   pe centru: spatiu = derulare, sageti = zi inainte/inapoi, 1-4 = atacuri, 0 = toate, Esc = inapoi la intro
   document.addEventListener("keydown", e => {
-    if (e.target.tagName === "INPUT" && e.key !== " ") return;
+    if (phase === "intro") {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startDemo(false); }
+      return;
+    }
+    if (phase !== "dash") return;
     if (e.key === " ") { e.preventDefault(); play.click(); }
-    else if (e.key === "ArrowRight") { stop(); showDay(Math.min(maxDay, curDay + 1)); }
-    else if (e.key === "ArrowLeft") { stop(); showDay(Math.max(1, curDay - 1)); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); goDay(curDay + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); goDay(curDay - 1); }
     else if ("1234".includes(e.key)) document.querySelectorAll(".atk")[+e.key - 1].click();
     else if (e.key === "0" && activeGroup) document.querySelector(`.atk[data-g="${activeGroup}"]`).click();
+    else if (e.key === "Escape") backToIntro();
   });
 })();
 </script>

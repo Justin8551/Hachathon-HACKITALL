@@ -30,6 +30,15 @@ def test_pagina_demo():
     assert 'get("mock") === "1"' in html
 
 
+def test_pagina_noua_intro_si_roata():
+    html = client.get("/demo").text
+    # intro cu omul din triunghiuri, tranzitia si roata cu zile (designul nou)
+    assert "Pornește simularea" in html
+    assert 'id="swarm"' in html and 'id="dial"' in html and 'id="panel"' in html
+    assert "↺ Înapoi la intro" in html
+    assert 'get("intro") === "0"' in html
+
+
 def test_mock_servit():
     r = client.get("/demo/mock/graf.json")
     assert r.status_code == 200 and r.json()["nodes"]
