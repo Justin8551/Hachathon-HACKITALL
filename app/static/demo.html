@@ -117,6 +117,7 @@
   #legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px;
     background: rgba(11,15,20,.85); border-radius: 10px; font-size: 13px; color: #c9d2dc; }
   #legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  #legend .ring::before { background: var(--deplin); box-shadow: 0 0 0 3px var(--real), 0 0 8px var(--real); }
   #legend .dash::before { width: 20px; height: 0; border-radius: 0; border-top: 3px dashed var(--respins); background: none; vertical-align: 3px; }
   #right { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   #counter { padding: 16px; border-radius: 14px; background: linear-gradient(160deg, #1b2a24, var(--card)); border: 1px solid #2c4a3c; }
@@ -211,7 +212,7 @@
           <span style="--c: var(--partial)">parțial</span>
           <span style="--c: var(--deplin)">deplin</span>
           <span style="--c: var(--respins)">respins</span>
-          <span style="--c: var(--real)">om din sală (live)</span>
+          <span class="ring" style="--c: var(--real)">om din sală (live)</span>
           <span class="dash">întâlnire respinsă</span>
         </div>
       </div>
@@ -407,11 +408,16 @@
     return { id: n.id, size: hit ? 18 : 9, color: { background: dim ? hexA(c, 0.18) : c, border: dim ? hexA(c, 0.18) : c },
              title: n.atac ? `${n.atac} · ${n.status}` : n.status };
   }
+  let salaK = 1;            // cat de mari sunt oamenii din sala fata de oras (orasul real are ~2.650 de noduri)
   function realStyle(n, size) {
     const c = COLORS[n.status] || COLORS.gri;
+    const k = salaK, sz = (size || 60) * k;
     // fixed: fizica grafului nu muta oamenii din sala; stau in zona lor
-    return { id: n.id, label: (n.label || n.id) + (n.radacina ? " ★" : ""), size: size || 60, borderWidth: 10,
-             color: { background: COLORS.real, border: c }, font: { size: 48, strokeWidth: 8 }, fixed: true,
+    // interior = statusul (verde/galben/gri/rosu), contur gros mov + halou mov = "om din sala (live)", ca in legenda
+    return { id: n.id, label: (n.label || n.id) + (n.radacina ? " ★" : ""), size: sz, borderWidth: 14 * k, borderWidthSelected: 14 * k,
+             color: { background: c, border: COLORS.real, highlight: { background: c, border: "#c4b5fd" } },
+             shadow: { enabled: true, color: "rgba(167,139,250,0.75)", size: 40 * k, x: 0, y: 0 },
+             font: { size: 48 * k, strokeWidth: 8 * k, color: "#ffffff" }, fixed: true,
              title: `${n.label || n.id} · ${n.status} · live` };
   }
   function hexA(hex, a) {
@@ -606,18 +612,22 @@
     const xs = pos.map(p => p.x), ys = pos.map(p => p.y);
     const minX = xs.length ? Math.min(...xs) : 0;
     const minY = ys.length ? Math.min(...ys) : 0, maxY = ys.length ? Math.max(...ys) : 0;
-    sala = { x: minX - 3 * SLOT - 120, y: minY + (maxY - minY) * 0.2 };
+    const span = xs.length ? Math.max(Math.max(...xs) - minX, maxY - minY) : 0;
+    salaK = Math.max(1, Math.min(6, span / 1400));
+    const slot = SLOT * salaK;
+    sala = { x: minX - 3 * slot - 120 * salaK, y: minY + (maxY - minY) * 0.2 };
     const label = { id: "__sala", label: "Oamenii din sală (live)", shape: "text", fixed: true,
-                    x: sala.x + SLOT, y: sala.y - SLOT * 0.8, font: { size: 64, color: "#ddd6fe", strokeWidth: 0 } };
+                    x: sala.x + slot, y: sala.y - slot * 0.8, font: { size: 64 * salaK, color: "#ddd6fe", strokeWidth: 0 } };
     if (nodes.get("__sala")) nodes.update(label); else nodes.add(label);
   }
   function salaSlot(i) {
     if (!sala) computeSala();
-    return { x: sala.x + (i % 3) * SLOT, y: sala.y + Math.floor(i / 3) * SLOT };
+    const slot = SLOT * salaK;
+    return { x: sala.x + (i % 3) * slot, y: sala.y + Math.floor(i / 3) * slot };
   }
   function relayoutSala() {          // dupa ce orasul s-a asezat, mutam zona salii langa el
     computeSala();
-    nodes.update(realOrder.map((id, i) => Object.assign({ id }, salaSlot(i))));
+    nodes.update(realOrder.map((id, i) => Object.assign(realStyle(realNodes[id]), salaSlot(i))));
     net.fit({ animation: { duration: 800 } });
   }
   stabilizedP.then(() => { if (realOrder.length) relayoutSala(); });
