@@ -39,6 +39,18 @@ def test_pagina_noua_intro_si_roata():
     assert 'get("intro") === "0"' in html
 
 
+def test_sala_live_si_qr():
+    html = client.get("/demo").text
+    # zona salii (doar telefoanele reale), contorul ei si codul QR generat din pagina
+    assert "Sala · live" in html and 'id="salaCard"' in html
+    assert "function drawSalaZone" in html          # cercul salii, desenat in graful din stanga
+    for cuvant in ('id="salaN"', 'id="sGri"', 'id="sPar"', 'id="sDep"', 'id="sRes"'):
+        assert cuvant in html
+    assert "cdnjs.cloudflare.com/ajax/libs/qrcodejs" in html
+    assert 'location.origin + "/phone"' in html
+    assert 'n.kind === "real"' in html
+
+
 def test_mock_servit():
     r = client.get("/demo/mock/graf.json")
     assert r.status_code == 200 and r.json()["nodes"]
