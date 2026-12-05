@@ -159,6 +159,12 @@
   #status { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 0 4px; }
   #status b.ok { color: var(--deplin); } #status b.err { color: var(--respins); }
   #log { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+  /* bara de derulare: subtire si inchisa la culoare, nu alba */
+  #log, #side { scrollbar-width: thin; scrollbar-color: #2c3140 transparent; }
+  #log::-webkit-scrollbar, #side::-webkit-scrollbar { width: 6px; }
+  #log::-webkit-scrollbar-track, #side::-webkit-scrollbar-track { background: transparent; }
+  #log::-webkit-scrollbar-thumb, #side::-webkit-scrollbar-thumb { background: #2c3140; border-radius: 3px; }
+  #log::-webkit-scrollbar-thumb:hover, #side::-webkit-scrollbar-thumb:hover { background: #4a5160; }
   #log h3 { margin: 4px 4px 2px; font-size: 14px; font-weight: 600; }
   .row { padding: 10px 12px; background: #121a24; border: 1px solid #22303e; border-left: 3px solid var(--gri); border-radius: 10px; }
   .row.red { border-left-color: var(--respins); } .row.green { border-left-color: var(--deplin); } .row.yellow { border-left-color: var(--partial); }
@@ -452,7 +458,7 @@
   });
   let stabilizedResolve;
   const stabilizedP = new Promise(r => { stabilizedResolve = r; });
-  net.once("stabilizationIterationsDone", () => { net.setOptions({ physics: { enabled: false } }); stabilizedResolve(); });
+  // (orasul se aseaza in showDay, dupa ce are oameni; vezi mai jos)
 
   let simNodes = {};        // id -> nod din replay (zi curenta)
   let realNodes = {};       // id -> nod din /graf.json
@@ -580,6 +586,14 @@
       nodes.add(d.nodes.map(simStyle));
       edges.add(d.edges.map(e => ({ id: `s|${e.a}|${e.b}`, from: e.a, to: e.b })));
       firstReplay = false;
+      // orasul se aseaza abia dupa ce are oameni; altfel vis se „aseaza” pe un graf gol si opreste fizica
+      net.once("stabilizationIterationsDone", () => {
+        net.setOptions({ physics: { enabled: false } });
+        net.fit();
+        stabilizedResolve();
+      });
+      net.setOptions({ physics: { enabled: true } });
+      net.stabilize(300);
     } else {
       const add = [], upd = [], rem = [];
       for (const id in next) (simNodes[id] ? upd : add).push(simStyle(next[id]));
