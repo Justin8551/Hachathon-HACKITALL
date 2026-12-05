@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root {
     --bg: #05060a; --panel: #0b0f14; --card: #0f141a; --line: #1c2530; --line2: #2a2f45;
@@ -112,12 +113,40 @@
   #splitter::before { content: ""; width: 4px; height: 56px; border-radius: 2px; background: #2c3140; transition: background .2s, height .2s; }
   #splitter:hover::before, #splitter.drag::before, #splitter:focus-visible::before { background: var(--real); height: 110px; }
   #splitter:focus-visible { outline: none; }
-  #graph { position: relative; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  #graph { position: relative; min-height: 0; display: grid; }
+  #city { position: relative; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   #net { position: absolute; inset: 0; }
+  .boxTitle { position: absolute; left: 14px; top: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: 1.5px; color: var(--muted); pointer-events: none; }
+  /* ---------- Sala · live ---------- */
+  #salaCard { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 12px 14px 16px; border-radius: 14px;
+    border: 1.5px dashed rgba(167,139,250,.6); background: radial-gradient(260px 160px at 30% 40%, rgba(123,92,255,.12), transparent 70%), var(--card); }
+  .boxLabel { font-family: var(--mono); font-size: 12px; letter-spacing: 1.5px; color: #ddd6fe; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .livedot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #salaBig { font-size: 22px; color: var(--soft); margin-top: 6px; }
+  #salaBig b { display: block; font-size: 64px; font-weight: 600; color: #fff; line-height: 1; letter-spacing: -2px; }
+  #salaChips { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 14px; color: var(--soft); }
+  #salaChips span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+  #salaChips b { font-weight: 700; color: #fff; }
+  #qrBtn { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; background: #ffffff; border: 0; border-radius: 12px; color: #0b0f14; }
+  #qrBtn:hover { box-shadow: 0 0 0 3px var(--real); }
+  #qrSmall { display: block; width: 116px; height: 116px; }
+  #qrSmall img, #qrSmall canvas, #qrBigCode img, #qrBigCode canvas { display: block; width: 100%; height: 100%; }
+  #qrUrl { font-family: var(--mono); font-size: 11px; max-width: 140px; overflow-wrap: anywhere; text-align: center; }
+  #salaEmpty { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  #qrBig { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(5,6,10,.88); cursor: zoom-out; }
+  #qrBig[hidden] { display: none; }
+  #qrBig .card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 28px 22px; background: #ffffff; color: #0b0f14; border-radius: 24px; }
+  #qrBig .big { font-size: 40px; font-weight: 600; letter-spacing: -1px; }
+  #qrBig .url { font-family: var(--mono); font-size: 22px; }
+  #qrBig .hint { font-size: 13px; color: #5a5f68; }
+  #qrIntro { position: absolute; left: 6vw; top: calc(72vh + 70px); padding: 10px 18px; background: transparent; border: 1px solid #3a3f4c;
+    border-radius: 999px; font-size: 15px; color: var(--soft); transition: opacity .4s; }
+  #qrIntro:hover { border-color: var(--real); color: #fff; }
+  body.fly #qrIntro { opacity: 0; }
   #legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px;
     background: rgba(11,15,20,.85); border-radius: 10px; font-size: 13px; color: #c9d2dc; }
   #legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
-  #legend .ring::before { background: var(--deplin); box-shadow: 0 0 0 3px var(--real), 0 0 8px var(--real); }
   #legend .dash::before { width: 20px; height: 0; border-radius: 0; border-top: 3px dashed var(--respins); background: none; vertical-align: 3px; }
   #right { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   #counter { padding: 16px; border-radius: 14px; background: linear-gradient(160deg, #1b2a24, var(--card)); border: 1px solid #2c4a3c; }
@@ -150,7 +179,7 @@
     100% { transform: none; }
   }
   body.dash.anim .drop { animation: drop .8s cubic-bezier(.2,1.3,.4,1) both; }
-  body.dash.anim #graph { animation-delay: 1s; } body.dash.anim #counter { animation-delay: 1.3s; } body.dash.anim #log { animation-delay: 1.55s; }
+  body.dash.anim #graph { animation-delay: 1s; } body.dash.anim #salaCard { animation-delay: 1.15s; } body.dash.anim #counter { animation-delay: 1.3s; } body.dash.anim #log { animation-delay: 1.55s; }
   @keyframes drop { from { opacity: 0; transform: translateY(-260px) scale(1.1); } to { opacity: 1; transform: none; } }
   body.dash.anim #side { animation: slide .8s 2s cubic-bezier(.16,1,.3,1) both; }
   @keyframes slide { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
@@ -170,6 +199,7 @@
     <p>Un oraș de 300 de oameni și 40 de boți. Trei chei: corpul, martorii, buletinul. Boții nu au corp, așa că rămân pe dinafară.</p>
   </div>
   <button id="cta">Pornește simularea</button>
+  <button id="qrIntro">Scanează ca să intri în sală · Q</button>
 </section>
 
 <section id="dash" aria-label="Centrul de comandă">
@@ -206,18 +236,36 @@
     </div>
     <div id="panelBody">
       <div id="graph" class="drop">
-        <div id="net"></div>
-        <div id="legend">
-          <span style="--c: var(--gri)">gri</span>
-          <span style="--c: var(--partial)">parțial</span>
-          <span style="--c: var(--deplin)">deplin</span>
-          <span style="--c: var(--respins)">respins</span>
-          <span class="ring" style="--c: var(--real)">om din sală (live)</span>
-          <span class="dash">întâlnire respinsă</span>
+        <div id="city">
+          <div id="net"></div>
+          <div class="boxTitle">ORAȘUL · SIMULAT</div>
+          <div id="legend">
+            <span style="--c: var(--gri)">gri</span>
+            <span style="--c: var(--partial)">parțial</span>
+            <span style="--c: var(--deplin)">deplin</span>
+            <span style="--c: var(--respins)">respins</span>
+            <span class="dash">întâlnire respinsă</span>
+          </div>
         </div>
       </div>
       <button id="splitter" aria-label="Bara dintre graf și jurnal: trage stânga-dreapta ca să mărești graful" title="Trage stânga-dreapta · dublu clic = mărimea inițială"></button>
       <div id="right">
+        <div id="salaCard" class="drop" aria-label="Sala · live: telefoanele reale din sală">
+          <div>
+            <div class="boxLabel"><span class="livedot"></span>Sala · live</div>
+            <div id="salaBig">în sală: <b id="salaN">0</b></div>
+            <div id="salaChips">
+              <span style="--c: var(--gri)">gri <b id="sGri">0</b></span>
+              <span style="--c: var(--partial)">parțial <b id="sPar">0</b></span>
+              <span style="--c: var(--deplin)">deplin <b id="sDep">0</b></span>
+              <span style="--c: var(--respins)">respinși <b id="sRes">0</b></span>
+            </div>
+            <div id="salaEmpty">Scanați codul QR ca să intrați în sală.</div>
+          </div>
+          <button id="qrBtn" aria-label="Cod QR pentru intrarea în sală. Clic pentru cod mare." title="Clic sau tasta Q: cod QR mare">
+            <span id="qrSmall"></span><span id="qrUrl"></span>
+          </button>
+        </div>
         <div id="counter" class="drop">
           <div id="counterTitle">Toate atacurile · identități obținute / corpuri folosite</div>
           <div id="counterBig">–</div>
@@ -229,6 +277,15 @@
     </div>
   </div>
 </section>
+
+<div id="qrBig" hidden role="dialog" aria-label="Cod QR mare pentru intrarea în sală">
+  <div class="card">
+    <div id="qrBigCode"></div>
+    <div class="big">Intră în sală</div>
+    <div class="url" id="qrBigUrl"></div>
+    <div class="hint">clic oriunde sau Esc ca să închizi</div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -407,18 +464,6 @@
     const c = COLORS[n.status] || COLORS.gri;
     return { id: n.id, size: hit ? 18 : 9, color: { background: dim ? hexA(c, 0.18) : c, border: dim ? hexA(c, 0.18) : c },
              title: n.atac ? `${n.atac} · ${n.status}` : n.status };
-  }
-  let salaK = 1;            // cat de mari sunt oamenii din sala fata de oras (orasul real are ~2.650 de noduri)
-  function realStyle(n, size) {
-    const c = COLORS[n.status] || COLORS.gri;
-    const k = salaK, sz = (size || 60) * k;
-    // fixed: fizica grafului nu muta oamenii din sala; stau in zona lor
-    // interior = statusul (verde/galben/gri/rosu), contur gros mov + halou mov = "om din sala (live)", ca in legenda
-    return { id: n.id, label: (n.label || n.id) + (n.radacina ? " ★" : ""), size: sz, borderWidth: 14 * k, borderWidthSelected: 14 * k,
-             color: { background: c, border: COLORS.real, highlight: { background: c, border: "#c4b5fd" } },
-             shadow: { enabled: true, color: "rgba(167,139,250,0.75)", size: 40 * k, x: 0, y: 0 },
-             font: { size: 48 * k, strokeWidth: 8 * k, color: "#ffffff" }, fixed: true,
-             title: `${n.label || n.id} · ${n.status} · live` };
   }
   function hexA(hex, a) {
     const v = parseInt(hex.slice(1), 16);
@@ -602,72 +647,188 @@
   }));
 
   // =====================================================================
-  // 5. Oamenii din sala (live), ca inainte
+  // 5. Sala · live: telefoanele reale din /graf.json, intr-un cerc al lor langa oras (in graful din stanga)
   // =====================================================================
-  const SLOT = 240;
-  let sala = null;
-  const realOrder = [];     // ordinea in care au aparut oamenii din sala
-  function computeSala() {
+  const salaNodes = nodes, salaEdges = edges, salaNet = net;   // acelasi graf ca orasul
+  const SALA_R = 22;                 // marimea unui telefon din sala (in oras un nod are 9)
+  let salaK = 1;                     // cat de mari sunt oamenii din sala fata de oras (orasul real are ~2.650 de noduri)
+  let salaC = { x: -1400, y: 0 };    // centrul cercului salii
+  const STEP_SALA = 52;              // distanta dintre doi oameni vecini in spirala
+  function salaRadius(count) { return salaK * (STEP_SALA * Math.sqrt(Math.max(count, 30) + 0.6) + 70); }
+  function computeSala() {           // cercul salii sta in stanga orasului, la jumatatea inaltimii lui
     const pos = Object.values(net.getPositions(Object.keys(simNodes)));
-    const xs = pos.map(p => p.x), ys = pos.map(p => p.y);
-    const minX = xs.length ? Math.min(...xs) : 0;
-    const minY = ys.length ? Math.min(...ys) : 0, maxY = ys.length ? Math.max(...ys) : 0;
-    const span = xs.length ? Math.max(Math.max(...xs) - minX, maxY - minY) : 0;
-    salaK = Math.max(1, Math.min(6, span / 1400));
-    const slot = SLOT * salaK;
-    sala = { x: minX - 3 * slot - 120 * salaK, y: minY + (maxY - minY) * 0.2 };
-    const label = { id: "__sala", label: "Oamenii din sală (live)", shape: "text", fixed: true,
-                    x: sala.x + slot, y: sala.y - slot * 0.8, font: { size: 64 * salaK, color: "#ddd6fe", strokeWidth: 0 } };
-    if (nodes.get("__sala")) nodes.update(label); else nodes.add(label);
+    if (!pos.length) return;
+    const xs = pos.map(q => q.x), ys = pos.map(q => q.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    salaK = Math.max(1, Math.min(6, Math.max(maxX - minX, maxY - minY) / 1400));
+    const rCap = salaRadius(Math.max(120, salaCount));          // loc pentru cel putin 120 de oameni
+    salaC = { x: minX - rCap - 120 * salaK, y: (minY + maxY) / 2 };
   }
-  function salaSlot(i) {
-    if (!sala) computeSala();
-    const slot = SLOT * salaK;
-    return { x: sala.x + (i % 3) * slot, y: sala.y + Math.floor(i / 3) * slot };
+  function placeAnchors() {          // doua puncte invizibile: graful se incadreaza cu tot cu cercul salii
+    const r = salaRadius(salaCount);
+    const inv = { color: { background: "rgba(0,0,0,0)", border: "rgba(0,0,0,0)" }, size: 1, fixed: true, physics: false, label: undefined };
+    const a = Object.assign({ id: "__salaSus", x: salaC.x, y: salaC.y - r - 90 * salaK }, inv);
+    const b = Object.assign({ id: "__salaJos", x: salaC.x, y: salaC.y + r + 20 * salaK }, inv);
+    if (nodes.get("__salaSus")) nodes.update([a, b]); else nodes.add([a, b]);
   }
-  function relayoutSala() {          // dupa ce orasul s-a asezat, mutam zona salii langa el
+  function drawSalaZone(ctx) {       // cercul punctat mov cu titlul „Sala · live”, desenat sub noduri
+    const r = salaRadius(salaCount);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(salaC.x, salaC.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(123,92,255,0.07)"; ctx.fill();
+    ctx.setLineDash([18 * salaK, 12 * salaK]); ctx.lineWidth = 4 * salaK; ctx.strokeStyle = "rgba(167,139,250,0.75)"; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#ddd6fe"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.font = `600 ${46 * salaK}px "Inter Tight", system-ui, sans-serif`;
+    ctx.fillText("Sala · live", salaC.x, salaC.y - r - 22 * salaK);
+    ctx.restore();
+  }
+  net.on("beforeDrawing", drawSalaZone);
+  stabilizedP.then(() => {           // dupa ce orasul s-a asezat, mutam cercul salii langa el
     computeSala();
-    nodes.update(realOrder.map((id, i) => Object.assign(realStyle(realNodes[id]), salaSlot(i))));
+    const upd = Object.keys(realNodes).map(id => Object.assign(salaStyle(realNodes[id]), salaPos(salaIndex[id])));
+    if (upd.length) nodes.update(upd);
+    placeAnchors();
     net.fit({ animation: { duration: 800 } });
+  });
+  const salaIndex = {};              // id -> locul lui in spirala (ramane acelasi)
+  let salaCount = 0;
+  const salaGrow = new Map();        // id -> momentul cand incepe animatia de intrare
+  const edgeKind = {};               // id muchie -> tipul ei, ca sa actualizam doar ce s-a schimbat
+  const isReal = n => !n.kind || n.kind === "real";
+  function salaPos(i) {              // spirala „floarea-soarelui”: fiecare om nou primeste locul urmator
+    const a = i * 2.39996, r = salaK * STEP_SALA * Math.sqrt(i + 0.6);
+    return { x: salaC.x + Math.cos(a) * r, y: salaC.y + Math.sin(a) * r };
   }
-  stabilizedP.then(() => { if (realOrder.length) relayoutSala(); });
+  function salaStyle(n, scale) {
+    const c = COLORS[n.status] || COLORS.gri;
+    return { id: n.id, label: String(n.label || "").slice(0, 14) + (n.radacina ? " ★" : ""), size: SALA_R * salaK * (scale ?? 1),
+             borderWidth: 2 * salaK, fixed: true, physics: false,
+             font: { size: 14 * salaK, color: "#e8edf3", strokeWidth: 4 * salaK, strokeColor: "#0b0f14" },
+             color: { background: c, border: "rgba(255,255,255,0.35)", highlight: { background: c, border: "#ffffff" } },
+             shadow: { enabled: false }, title: `${n.label || n.id} · ${n.status} · live` };
+  }
+  let growRaf = 0;
+  function growTick() {              // animatia de intrare: nodul creste cu un mic „pop” si un halou mov
+    const now = performance.now(), upd = [];
+    for (const [id, t0] of salaGrow) {
+      const t = Math.max(0, Math.min(1, (now - t0) / 700)), u = t - 1;
+      const sc = Math.max(0.05, 1 + 2.70158 * u * u * u + 1.70158 * u * u);
+      const n = realNodes[id];
+      if (n) upd.push(Object.assign(salaStyle(n, sc), { shadow: { enabled: t < 1, color: "rgba(167,139,250,0.95)", size: 36 * salaK * (1 - t), x: 0, y: 0 } }));
+      if (t >= 1) salaGrow.delete(id);
+    }
+    if (upd.length) salaNodes.update(upd);
+    growRaf = salaGrow.size ? requestAnimationFrame(growTick) : 0;
+  }
+  function updateSala(g) {
+    const now = performance.now(), here = new Set(), add = [], upd = [];
+    for (const n of g.nodes) {
+      if (!isReal(n)) continue;
+      here.add(n.id);
+      const old = realNodes[n.id];
+      if (!old) {
+        if (!(n.id in salaIndex)) salaIndex[n.id] = salaCount++;
+        add.push(Object.assign(salaStyle(n, 0.05), salaPos(salaIndex[n.id])));
+        salaGrow.set(n.id, now + Math.min(add.length - 1, 15) * 70);   // mai multi deodata: intra unul dupa altul
+      } else if ((old.status !== n.status || old.label !== n.label) && !salaGrow.has(n.id)) {
+        upd.push(salaStyle(n));
+      }
+      realNodes[n.id] = n;
+    }
+    const gone = Object.keys(realNodes).filter(id => !here.has(id));
+    gone.forEach(id => { delete realNodes[id]; salaGrow.delete(id); });
+    if (add.length) salaNodes.add(add);
+    if (upd.length) salaNodes.update(upd);
+    if (gone.length) salaNodes.remove(gone);
+    // muchiile, doar intre oamenii din sala; adaugam/stergem doar diferentele
+    const want = new Set(), addE = [], updE = [];
+    for (const e of g.edges) {
+      if (!realNodes[e.a] || !realNodes[e.b]) continue;
+      const id = `r|${e.a}|${e.b}`, kind = e.kind === "respins" ? "respins" : "ok";
+      want.add(id);
+      if (edgeKind[id] === kind) continue;
+      const style = kind === "respins" ? { color: { color: COLORS.respins }, width: 3, dashes: [8, 6] }
+                                       : { color: { color: "rgba(167,139,250,0.55)" }, width: 2, dashes: false };
+      (edgeKind[id] ? updE : addE).push(Object.assign({ id, from: e.a, to: e.b }, style));
+      edgeKind[id] = kind;
+    }
+    const remE = Object.keys(edgeKind).filter(id => !want.has(id));
+    remE.forEach(id => delete edgeKind[id]);
+    if (addE.length) salaEdges.add(addE);
+    if (updE.length) salaEdges.update(updE);
+    if (remE.length) salaEdges.remove(remE);
+    if (add.length && !growRaf) growRaf = requestAnimationFrame(growTick);
+    if (add.length || gone.length) { placeAnchors(); salaNet.fit({ animation: { duration: 600 } }); }
+    updateSalaCounter();
+  }
+  function updateSalaCounter() {
+    const c = { gri: 0, partial: 0, deplin: 0, respins: 0 };
+    const list = Object.values(realNodes);
+    for (const n of list) c[n.status in c ? n.status : "gri"]++;
+    document.getElementById("salaN").textContent = list.length;
+    document.getElementById("sGri").textContent = c.gri;
+    document.getElementById("sPar").textContent = c.partial;
+    document.getElementById("sDep").textContent = c.deplin;
+    document.getElementById("sRes").textContent = c.respins;
+    document.getElementById("salaEmpty").hidden = list.length > 0;
+  }
+
+  // repetitie fara telefoane: /demo?mock=1&sala=120 adauga treptat 120 de oameni falsi in sala
+  const FAKE_SALA = MOCK ? Math.min(400, Number(params.get("sala")) || 0) : 0;
+  const fake = { nodes: [], edges: [] };
+  function withFakeSala(g) {
+    const r = Math.random;
+    const want = Math.min(FAKE_SALA, fake.nodes.length + 3 + Math.floor(r() * 6));
+    while (fake.nodes.length < want) {
+      const i = fake.nodes.length, id = `fake_${i}`;
+      fake.nodes.push({ id, label: `Om ${i + 1}`, status: r() < 0.05 ? "respins" : "gri", kind: "real" });
+      const pool = fake.nodes.length > 1 ? fake.nodes.slice(0, -1) : [];
+      for (let k = 0; k < 1 + Math.floor(r() * 2) && pool.length; k++) {
+        const o = pool[Math.floor(r() * pool.length)];
+        fake.edges.push({ a: id, b: o.id, kind: r() < 0.04 ? "respins" : "ok" });
+      }
+    }
+    for (const n of fake.nodes) {
+      if (n.status === "gri" && r() < 0.25) n.status = "partial";
+      else if (n.status === "partial" && r() < 0.2) n.status = "deplin";
+    }
+    return { nodes: g.nodes.concat(fake.nodes.map(n => Object.assign({}, n))), edges: g.edges.concat(fake.edges) };
+  }
+
+  computeSala(); placeAnchors();
+  let grafBusy = false;
   async function pollGraf() {
+    if (grafBusy) return;               // nu pornim o cerere noua pana nu s-a terminat cea veche
+    grafBusy = true;
     try {
-      const g = await getJSON(URLS.graf);
+      let g = await getJSON(URLS.graf);
+      if (FAKE_SALA) g = withFakeSala(g);
       setSource("graf", true);
-      const fresh = [];
-      for (const n of g.nodes) {
-        if (!realNodes[n.id]) {
-          nodes.add(Object.assign(realStyle(n, 110), salaSlot(realOrder.length)));
-          realOrder.push(n.id);
-          fresh.push(n.id);
-        } else if (realNodes[n.id].status !== n.status || realNodes[n.id].label !== n.label) {
-          nodes.update(realStyle(n));
-        }
-        realNodes[n.id] = n;
-      }
-      const want = new Set(g.edges.map(e => `r|${e.a}|${e.b}`));
-      for (const e of g.edges) {
-        const id = `r|${e.a}|${e.b}`;
-        const style = e.kind === "respins"
-          ? { color: { color: COLORS.respins }, width: 4, dashes: [10, 8] }
-          : { color: { color: "rgba(167,139,250,0.85)" }, width: 4, dashes: false };
-        if (!edges.get(id)) edges.add(Object.assign({ id, from: e.a, to: e.b }, style));
-        else edges.update(Object.assign({ id }, style));
-      }
-      edges.remove(edges.getIds({ filter: e => String(e.id).startsWith("r|") && !want.has(e.id) }));
-      fresh.forEach(animateIn);
-      if (fresh.length) net.fit({ animation: { duration: 800 } });   // intra toata lumea pe ecran
+      updateSala(g);
     } catch (e) { setSource("graf", false, e.message); }
+    finally { grafBusy = false; }
   }
-  function animateIn(id) {
-    let size = 110;
-    const t = setInterval(() => {
-      size -= 5;
-      if (size <= 60) { size = 60; clearInterval(t); }
-      if (realNodes[id]) nodes.update(realStyle(realNodes[id], size));
-    }, 40);
+
+  // ---------- codul QR pentru intrare: linkul se ia din pagina, nu se scrie de mana ----------
+  const PHONE_URL = location.origin + "/phone";
+  function drawQR(el, size) {
+    el.replaceChildren();
+    if (typeof QRCode === "undefined") { el.textContent = PHONE_URL; return; }   // fara internet: macar linkul
+    new QRCode(el, { text: PHONE_URL, width: size, height: size, colorDark: "#000000", colorLight: "#ffffff",
+                     correctLevel: QRCode.CorrectLevel.M });
   }
+  drawQR(document.getElementById("qrSmall"), 256);
+  document.getElementById("qrUrl").textContent = location.host + "/phone";
+  document.getElementById("qrBigUrl").textContent = location.host + "/phone";
+  const qrBig = document.getElementById("qrBig");
+  function showQR(on) {
+    qrBig.hidden = !on;
+    if (on) drawQR(document.getElementById("qrBigCode"), Math.round(Math.min(innerHeight * 0.6, innerWidth * 0.5)));
+  }
+  document.getElementById("qrBtn").addEventListener("click", () => showQR(true));
+  document.getElementById("qrIntro").addEventListener("click", () => showQR(true));
+  qrBig.addEventListener("click", () => showQR(false));
 
   // =====================================================================
   // 6. Jurnalul /admin, ca inainte
@@ -793,12 +954,10 @@
   (async () => {
     await loadMeta();
     showDay(1);
-    // asteptam sa se aseze orasul (maxim 5 s), ca zona salii sa fie calculata langa el
-    await Promise.race([stabilizedP, new Promise(r => setTimeout(r, 5000))]);
     await pollGraf();
     await pollDecizii();
-    setInterval(pollGraf, 2000);
-    setInterval(pollDecizii, 2000);
+    setInterval(pollGraf, 2500);          // sala: la 2,5 s, doar diferentele
+    setInterval(pollDecizii, 2500);
   })();
   // ?intro=0 sare direct la centrul de comanda (util pentru inregistrarea video de rezerva)
   if (params.get("intro") === "0") startDemo(true);
@@ -806,7 +965,10 @@
   // tastatura pentru prezentare:
   //   pe intro: Enter sau spatiu = Porneste simularea
   //   pe centru: spatiu = derulare, sageti = zi inainte/inapoi, 1-4 = atacuri, 0 = toate, Esc = inapoi la intro
+  //   oriunde: Q = codul QR mare pentru intrarea in sala (Esc il inchide)
   document.addEventListener("keydown", e => {
+    if (e.key === "q" || e.key === "Q") { showQR(qrBig.hidden); return; }
+    if (!qrBig.hidden) { if (e.key === "Escape" || e.key === " " || e.key === "Enter") { e.preventDefault(); showQR(false); } return; }
     if (phase === "intro") {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startDemo(false); }
       return;
