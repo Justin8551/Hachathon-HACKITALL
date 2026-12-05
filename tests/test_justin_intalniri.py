@@ -102,3 +102,15 @@ def test_mesajul_e_identic_cu_cel_din_browser():
     # phone.js construiește: chei sortate, fără spații, valori șir
     m = intalniri.mesaj("sid", "n", "xa.ya", "xb.yb", "123")
     assert m == b'{"nonce":"n","pk_a":"xa.ya","pk_b":"xb.yb","session_id":"sid","ts":"123"}'
+
+
+def test_cod_scurt_si_info_pentru_b():
+    a, b = Telefon("Ana"), Telefon("Bogdan")
+    s = intalniri.start(a.id, acum=1000.0)
+    assert len(s["session_id"]) == 8 and s["session_id"].isupper()
+    info = intalniri.info_sesiune(s["session_id"].lower(), acum=1001.0)   # tastat cu litere mici
+    assert info["pk_a"] == a.pk and info["nonce"] == s["nonce"] and info["label_a"] == "Ana"
+    ts = "42"
+    intalniri.alatura(info["session_id"], b.id, ts, b.semneaza(s, info["pk_a"], b.pk, ts), acum=1002.0)
+    with pytest.raises(intalniri.Eroare):          # după ce B s-a alăturat, codul nu mai e valabil
+        intalniri.info_sesiune(s["session_id"], acum=1003.0)

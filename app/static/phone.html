@@ -50,14 +50,33 @@
   </div>
 
   <div class="card">
-    <button id="btn-qr">Arată QR</button>
+    <button id="btn-atinge">Atinge telefoanele</button>
+    <div id="zona-atinge" hidden style="text-align:center">
+      <div id="atinge-text" style="font-size:20px;margin:8px 0">Loviți ușor telefoanele unul de altul</div>
+      <div class="mic">senzor: <span id="senzor">0</span> · prag
+        <select id="prag">
+          <option value="8">sensibil</option>
+          <option value="12" selected>normal</option>
+          <option value="18">tare</option>
+        </select></div>
+      <button id="btn-atinge-manual" class="sec">Atinge manual (fără senzor)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="mic" style="margin-bottom:6px">Rezervă, dacă atingerea nu merge:</div>
+    <button id="btn-qr" class="sec">Arată QR</button>
     <button id="btn-scan" class="sec">Scanează QR</button>
     <div id="mesaj"></div>
-    <div id="zona-qr" hidden style="text-align:center;margin-top:10px"><div id="qr"></div></div>
+    <div id="zona-qr" hidden style="text-align:center;margin-top:10px">
+      <div id="qr"></div>
+      <div class="mic" style="margin-top:8px">sau tastează codul pe celălalt telefon:</div>
+      <div id="cod-scurt" style="font-size:34px;font-weight:700;letter-spacing:4px;font-family:ui-monospace,monospace"></div>
+    </div>
     <div id="zona-scan" hidden style="margin-top:10px"><div id="cititor"></div></div>
-    <details style="margin-top:8px"><summary class="mic">Fără cameră? Lipește textul din QR</summary>
-      <input id="qr-text" type="text" placeholder='{"s":..., "n":..., "pk":...}'>
-      <button id="btn-qr-text" class="sec">Trimite</button>
+    <details style="margin-top:8px"><summary class="mic">Nu se scanează? Tastează codul de sub QR</summary>
+      <input id="qr-text" type="text" placeholder="ex. K7MP3QXA" maxlength="8" autocapitalize="characters" autocomplete="off">
+      <button id="btn-qr-text" class="sec">Trimite codul</button>
     </details>
   </div>
 

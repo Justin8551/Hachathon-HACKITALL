@@ -105,6 +105,17 @@ def init_db() -> None:
         con.executescript(SCHEMA)
 
 
+TABELE_DATE = ("telefoane", "sesiuni", "intalniri", "intalniri_respinse", "liste_auz", "sponsorizari",
+                "verificati", "decizii", "provocari", "delegari", "meta")
+
+
+def sterge_tot() -> None:
+    """Resetare completă pentru demo: golește toate tabelele (inclusiv ceasul și codurile salvate)."""
+    with conectare() as con:
+        for t in TABELE_DATE:
+            con.execute(f"DELETE FROM {t}")
+
+
 # ---------- meta (de ex. momentul de start al ceasului) ----------
 
 def get_meta(cheie: str):
@@ -238,6 +249,20 @@ def sterge_verificat(identitate: str) -> None:
 def toti_verificatii() -> dict:
     with conectare() as con:
         return {r["identitate"]: dict(r) for r in con.execute("SELECT * FROM verificati")}
+
+
+def ultimul_cod_reguli(identitate: str):
+    return get_meta("cod_reguli:" + identitate)
+
+
+def seteaza_ultimul_cod_reguli(identitate: str, cod: str) -> None:
+    set_meta("cod_reguli:" + identitate, cod)
+
+
+def grupuri_provocare_esuata() -> list:
+    with conectare() as con:
+        return [set(json.loads(r["grup_json"])) for r in
+                con.execute("SELECT grup_json FROM provocari WHERE stare='esuata'")]
 
 
 # ---------- decizii (jurnalul pentru /admin) ----------

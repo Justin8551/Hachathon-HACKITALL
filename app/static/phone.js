@@ -100,7 +100,10 @@ async function actualizeazaProfil() {
     $("nr").textContent = p.nr_intalniri;
     $("zi").textContent = p.zi;
     $("cod").textContent = p.ultim_cod || "";
-  } catch (e) { /* serverul poate fi repornit; reîncercăm */ }
+  } catch (e) {
+    // După „Resetare completă” în /admin, telefonul nu mai există pe server: ne reînscriem.
+    if (String(e.message).includes("telefon necunoscut")) { await idbClear(); location.reload(); }
+  }
 }
 
 // ---------- A: arată QR ----------
@@ -111,7 +114,9 @@ $("btn-qr").onclick = async () => {
     const s = await api("/api/intalnire/start", { telefon_id: telefonId });
     $("zona-qr").hidden = false;
     $("qr").innerHTML = "";
-    new QRCode($("qr"), { text: JSON.stringify({ s: s.session_id, n: s.nonce, pk: s.pk_a }), width: 240, height: 240 });
+    // QR-ul conține doar codul scurt (8 caractere): puține pătrățele, se scanează ușor de pe ecran.
+    new QRCode($("qr"), { text: s.session_id, width: 280, height: 280, correctLevel: QRCode.CorrectLevel.L });
+    $("cod-scurt").textContent = s.session_id;
     arata("Arată codul celuilalt telefon. Expiră în " + s.expira_in + " s.");
     pollSesiune = setInterval(() => verificaSesiune(s), 1500);
   } catch (e) { arata(e.message, "err"); }
@@ -139,8 +144,12 @@ $("btn-scan").onclick = async () => {
   $("zona-scan").hidden = false;
   arata("Îndreaptă camera spre QR.");
   try {
-    cititor = new Html5Qrcode("cititor");
-    await cititor.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, async (text) => {
+    cititor = new Html5Qrcode("cititor", { experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+    await cititor.start({ facingMode: "environment" },
+      { fps: 15, qrbox: (w, h) => { const m = Math.floor(Math.min(w, h) * 0.8); return { width: m, height: m }; },
+        videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 },
+                            advanced: [{ focusMode: "continuous" }] } },
+      async (text) => {
       await opresteScanarea();
       await alatura(text);
     });
@@ -154,16 +163,86 @@ async function opresteScanarea() {
 
 $("btn-qr-text").onclick = () => alatura($("qr-text").value);
 
-async function alatura(textQr) {
+async function alatura(cod) {
   try {
-    const q = JSON.parse(textQr);
+    cod = String(cod || "").trim().toUpperCase();
+    if (!cod) { arata("Scrie codul de sub QR.", "err"); return; }
+    const q = await api("/api/intalnire/" + encodeURIComponent(cod) + "/info");   // nonce-ul și cheia lui A
     const ts = String(Date.now());
-    const text = canonic({ nonce: q.n, pk_a: q.pk, pk_b: amprenta(pubJwk), session_id: q.s, ts });
+    const text = canonic({ nonce: q.nonce, pk_a: q.pk_a, pk_b: amprenta(pubJwk), session_id: q.session_id, ts });
     const sig = await semneaza(text);
-    await api("/api/intalnire/alatura", { session_id: q.s, telefon_id_b: telefonId, ts, sig_b: sig });
-    arata("Ai semnat. Se așteaptă și semnătura celuilalt telefon…");
+    await api("/api/intalnire/alatura", { session_id: q.session_id, telefon_id_b: telefonId, ts, sig_b: sig });
+    arata("Ai semnat pentru întâlnirea cu " + q.label_a + ". Se așteaptă semnătura lui…");
     setTimeout(actualizeazaProfil, 4000);
   } catch (e) { arata(e.message, "err"); }
+}
+
+// ---------- „Ciocnirea”: atingerea telefoanelor, detectată cu accelerometrul ----------
+let armat = false, ultimaAtingere = 0, ultimaAcc = null, ascultMiscarea = false, maxSenzor = 0, timerArmat = null;
+
+$("btn-atinge").onclick = async () => {
+  opresteScanarea(); clearInterval(pollSesiune); $("zona-qr").hidden = true;
+  try {
+    // iPhone cere permisiunea pentru senzori, o singură dată, după o apăsare de buton
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      const r = await DeviceMotionEvent.requestPermission();
+      if (r !== "granted") { arata("Fără acces la senzori. Folosește „Atinge manual” sau QR.", "err"); }
+    }
+  } catch (e) { /* unele browsere nu cer permisiune */ }
+  if (!ascultMiscarea) { window.addEventListener("devicemotion", laMiscare); ascultMiscarea = true; }
+  $("zona-atinge").hidden = false;
+  $("atinge-text").textContent = "Loviți ușor telefoanele unul de altul";
+  arata("");
+  armat = true; maxSenzor = 0;
+  clearTimeout(timerArmat);
+  timerArmat = setTimeout(() => { if (armat) { armat = false; arata("N-a fost simțită nicio atingere. Apasă din nou.", "err"); } }, 15000);
+};
+
+function laMiscare(e) {
+  const a = e.accelerationIncludingGravity || e.acceleration;
+  if (!a || a.x == null) return;
+  if (ultimaAcc) {
+    // schimbarea bruscă a accelerației (un „șoc”), independentă de cum e ținut telefonul
+    const d = Math.hypot(a.x - ultimaAcc.x, a.y - ultimaAcc.y, a.z - ultimaAcc.z);
+    if (d > maxSenzor) { maxSenzor = d; $("senzor").textContent = d.toFixed(0); }
+    if (armat && d > Number($("prag").value) && Date.now() - ultimaAtingere > 1500) {
+      ultimaAtingere = Date.now(); armat = false; clearTimeout(timerArmat);
+      if (navigator.vibrate) navigator.vibrate(80);
+      trimiteAtingere();
+    }
+  }
+  ultimaAcc = { x: a.x, y: a.y, z: a.z };
+}
+
+$("btn-atinge-manual").onclick = () => { armat = false; clearTimeout(timerArmat); trimiteAtingere(); };
+
+async function trimiteAtingere() {
+  try {
+    $("atinge-text").textContent = "Atingere simțită, caut celălalt telefon…";
+    const { atingere_id } = await api("/api/ciocnire", { telefon_id: telefonId });
+    let p = null;
+    for (let i = 0; i < 20 && !p; i++) {          // până la ~5 s
+      await new Promise((r) => setTimeout(r, 250));
+      const st = await api("/api/ciocnire/" + atingere_id);
+      if (st.stare === "pereche") p = st;
+    }
+    if (!p) throw new Error("celălalt telefon nu a simțit atingerea; mai încercați o dată");
+    // ambele telefoane semnează exact același mesaj (contractul 6)
+    const text = canonic({ nonce: p.nonce, pk_a: p.pk_a, pk_b: p.pk_b, session_id: p.session_id, ts: p.ts });
+    const sig = await semneaza(text);
+    let r = await api("/api/ciocnire/semneaza", { session_id: p.session_id, telefon_id: telefonId, sig });
+    for (let i = 0; i < 20 && r.stare !== "acceptat"; i++) {
+      await new Promise((res) => setTimeout(res, 300));
+      r = await api("/api/intalnire/" + p.session_id);
+    }
+    if (r.stare !== "acceptat") throw new Error("celălalt telefon nu a semnat");
+    $("zona-atinge").hidden = true;
+    arata("Întâlnire semnată de amândoi cu " + p.altul + ".", "ok");
+    actualizeazaProfil();
+  } catch (e) {
+    $("atinge-text").textContent = "Nu a mers.";
+    arata(e.message, "err");
+  }
 }
 
 $("btn-reset").onclick = async () => {

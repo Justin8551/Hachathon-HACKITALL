@@ -83,7 +83,9 @@ def inscriere(pubkey_jwk: dict, label: str, buletin: bool,
 
 def start(telefon_id: str, acum: float | None = None) -> dict:
     pk_a = amprenta(telefon_id)
-    session_id, nonce = secrets.token_hex(8), secrets.token_urlsafe(12)
+    # Cod scurt (8 caractere, fără litere ușor de confundat): QR rar, ușor de scanat și de tastat de mână.
+    session_id = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
+    nonce = secrets.token_urlsafe(12)
     db.adauga_sesiune(session_id, telefon_id, nonce, _acum(acum))
     return {"session_id": session_id, "nonce": nonce, "pk_a": pk_a, "expira_in": SESIUNE_SECUNDE}
 
@@ -108,6 +110,15 @@ def alatura(session_id: str, telefon_id_b: str, ts: str, sig_b: str, acum: float
         _respinge(s["a"], telefon_id_b, "semnătura lui B nu e validă")
     db.actualizeaza_sesiune(session_id, b=telefon_id_b, ts_mesaj=ts, sig_b=sig_b, stare="semnat_b")
     return {"ok": True, "stare": "semnat_b"}
+
+
+def info_sesiune(session_id: str, acum: float | None = None) -> dict:
+    """Ce află B după ce scanează codul scurt: nonce-ul și cheia lui A. Doar cât timp sesiunea așteaptă."""
+    s = db.get_sesiune(session_id.strip().upper())
+    if not s or s["stare"] != "astept" or _acum(acum) - s["ts"] > SESIUNE_SECUNDE:
+        raise Eroare("cod invalid sau expirat; cere un QR nou")
+    return {"session_id": s["session_id"], "nonce": s["nonce"], "pk_a": amprenta(s["a"]),
+            "label_a": db.get_telefon(s["a"])["label"]}
 
 
 def stare_sesiune(session_id: str) -> dict:

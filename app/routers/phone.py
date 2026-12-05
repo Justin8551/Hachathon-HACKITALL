@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app import intalniri
+from app import ciocnire, intalniri, rules_adapter
 
 router = APIRouter()
 
@@ -30,6 +30,16 @@ class Alatura(BaseModel):
 class Confirma(BaseModel):
     session_id: str
     sig_a: str
+
+
+class Atingere(BaseModel):
+    telefon_id: str
+
+
+class SemnaturaAtingere(BaseModel):
+    session_id: str
+    telefon_id: str
+    sig: str
 
 
 class Unilateral(BaseModel):
@@ -65,6 +75,11 @@ def api_alatura(c: Alatura):
     return _ruleaza(intalniri.alatura, c.session_id, c.telefon_id_b, c.ts, c.sig_b)
 
 
+@router.get("/api/intalnire/{session_id}/info")
+def api_info(session_id: str):
+    return _ruleaza(intalniri.info_sesiune, session_id)
+
+
 @router.get("/api/intalnire/{session_id}")
 def api_stare(session_id: str):
     return _ruleaza(intalniri.stare_sesiune, session_id)
@@ -72,7 +87,27 @@ def api_stare(session_id: str):
 
 @router.post("/api/intalnire/confirma")
 def api_confirma(c: Confirma):
-    return _ruleaza(intalniri.confirma, c.session_id, c.sig_a)
+    r = _ruleaza(intalniri.confirma, c.session_id, c.sig_a)
+    rules_adapter.recalculeaza()          # statusurile se schimbă imediat după o întâlnire nouă
+    return r
+
+
+@router.post("/api/ciocnire")
+def api_atinge(c: Atingere):
+    return _ruleaza(ciocnire.atinge, c.telefon_id)
+
+
+@router.get("/api/ciocnire/{atingere_id}")
+def api_stare_atingere(atingere_id: str):
+    return _ruleaza(ciocnire.stare, atingere_id)
+
+
+@router.post("/api/ciocnire/semneaza")
+def api_semneaza_atingere(c: SemnaturaAtingere):
+    r = _ruleaza(ciocnire.semneaza, c.session_id, c.telefon_id, c.sig)
+    if r.get("stare") == "acceptat":
+        rules_adapter.recalculeaza()
+    return r
 
 
 @router.post("/api/intalnire/unilateral")
