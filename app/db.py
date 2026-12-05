@@ -241,6 +241,31 @@ def seteaza_verificat(identitate: str, din_zi: int, nivel: str, fara_continuitat
                     (identitate, din_zi, nivel, fara_continuitate))
 
 
+def seteaza_status(identitate: str, nivel: str) -> None:
+    """Statusul curent (pentru /admin, /graf.json, /phone). din_zi=-1 înseamnă „încă n-a fost verificat”."""
+    with conectare() as con:
+        con.execute("INSERT INTO verificati(identitate, din_zi, nivel) VALUES(?,-1,?) "
+                    "ON CONFLICT(identitate) DO UPDATE SET nivel=excluded.nivel", (identitate, nivel))
+
+
+def marcheaza_verificat_din(identitate: str, zi: int) -> None:
+    """verificati_noi din motor -> verificati_din (decizia 2). Ziua se scrie o singură dată."""
+    with conectare() as con:
+        con.execute("INSERT INTO verificati(identitate, din_zi, nivel) VALUES(?,?,'partial') "
+                    "ON CONFLICT(identitate) DO UPDATE SET din_zi=excluded.din_zi WHERE verificati.din_zi < 0",
+                    (identitate, zi))
+
+
+def seteaza_fara_continuitate(contor: dict) -> None:
+    """Înlocuiește contorul vechi cu cel întors de motor (fara_continuitate_zile)."""
+    with conectare() as con:
+        con.execute("UPDATE verificati SET fara_continuitate=0")
+        for ident, n in contor.items():
+            con.execute("INSERT INTO verificati(identitate, din_zi, nivel, fara_continuitate) VALUES(?,-1,'gri',?) "
+                        "ON CONFLICT(identitate) DO UPDATE SET fara_continuitate=excluded.fara_continuitate",
+                        (ident, int(n)))
+
+
 def sterge_verificat(identitate: str) -> None:
     with conectare() as con:
         con.execute("DELETE FROM verificati WHERE identitate=?", (identitate,))
