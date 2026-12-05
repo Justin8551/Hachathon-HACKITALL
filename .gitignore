@@ -1,0 +1,8 @@
+.venv/
+*.db
+.env
+__pycache__/
+*.pyc
+keys/
+CLAUDE.md
+docs/0[1-3]_pasi_*.md
