@@ -64,7 +64,7 @@ function salveazaToken() {
   arata("Token salvat.");
 }
 function arata(t, cls) { const m = document.getElementById("mesaj"); m.textContent = t; m.className = cls || ""; }
-const NUME_STATUS = { gri: "neidentificat", partial: "în probă", deplin: "om", respins: "respins" };
+const NUME_STATUS = { gri: "neidentificat", partial: "verificat", deplin: "verificat complet (gov)", respins: "respins" };
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 async function actiune(cale, corp) {
@@ -83,7 +83,7 @@ async function incarca() {
     document.getElementById("telefoane").innerHTML = tel.map((t) => `
       <tr><td><input type="checkbox" ${bifate.has(t.id) ? "checked" : ""} onchange="bifeaza('${esc(t.id)}', this.checked)"></td>
       <td>${esc(t.label)}</td><td class="mono">${esc(t.id)}</td>
-      <td><span class="pill ${esc(t.status)}">${esc(NUME_STATUS[t.status] || t.status)}${t.radacina ? " · super" : ""}</span></td>
+      <td><span class="pill ${esc(t.status)}">${t.radacina ? "verificat complet · super" : esc(NUME_STATUS[t.status] || t.status)}</span></td>
       <td>${t.buletin ? "da" : "nu (naș)"}</td><td>${t.intalniri}</td>
       <td><button class="sec" onclick="actiune('/admin/radacina', {telefon_id: '${esc(t.id)}', radacina: ${!t.radacina}})">
         ${t.radacina ? "scoate super" : "fă super"}</button></td></tr>`).join("");

@@ -65,8 +65,8 @@ def semneaza(om: str, cod: str, expira: str, sig: str) -> dict:
     if not t:
         raise Eroare("telefon necunoscut")
     if _status_acum(om) != "deplin":
-        db.log_decizie("DELEGARE_INVALIDA", om, "doar un om cu încredere deplină poate delega un agent", clock.zi_curenta())
-        raise Eroare("ai nevoie de încredere deplină ca să delegi un agent")
+        db.log_decizie("DELEGARE_INVALIDA", om, "doar un om verificat complet poate delega un agent", clock.zi_curenta())
+        raise Eroare("trebuie să fii verificat complet ca să delegi un agent")
     try:
         exp = float(expira)
     except ValueError:
@@ -113,7 +113,7 @@ def actiune(agent: str, actiune_: str, ts: str, sig: str, acum: float | None = N
         respinge("acțiunea nu e permisă de nicio delegare valabilă")
     om = valide[0]["om"]
     if _status_acum(om) != "deplin":
-        respinge(f"omul care răspunde ({om}) nu mai are încredere deplină")
+        respinge(f"omul care răspunde ({om}) nu mai e verificat complet")
     _ts_folosite.add((agent, ts))
     db.log_decizie("DELEGARE_ACCEPTATA", agent[:12] + "…", f"„{actiune_}” în numele lui {om}", zi)
     return {"ok": True, "actiune": actiune_, "in_numele": om, "label": db.get_telefon(om)["label"]}

@@ -182,7 +182,7 @@ def test_status_minim_deplin(monkeypatch):
     monkeypatch.setattr(verificare, "STATUS_MINIM", "deplin")
     ana = Telefon("Ana"); db.seteaza_status(ana.id, "partial")
     b = cumpara(ana)[1]
-    assert b["ok"] is False and "probă" in b["motiv"]
+    assert b["ok"] is False and "complet" in b["motiv"]
 
 
 def test_adaptorul_pastreaza_identitatile_din_motor():

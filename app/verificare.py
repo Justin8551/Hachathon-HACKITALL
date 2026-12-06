@@ -74,7 +74,7 @@ def vezi(cod: str, acum: float | None = None) -> dict:
     with _lacat:
         c = _cerere_valida(cod, acum)
         return {"cod": cod.strip().upper(), "site": c["site"], "scop": c["scop"], "stare": c["stare"],
-                "afla": ["statusul tău (neidentificat / în probă / om / respins)", "un cod anonim doar pentru acest site"],
+                "afla": ["statusul tău (respins / neidentificat / verificat / verificat complet)", "un cod anonim doar pentru acest site"],
                 "nu_afla": ["numele tău", "telefonul tău", "cine te-a garantat", "unde ai fost"]}
 
 
@@ -194,7 +194,7 @@ def _motiv(status: str, motiv_atestare: str) -> str:
     if status == "gri":
         return "încă neidentificat: întâlnește 2 oameni verificați și revino"
     if status == "partial" and STATUS_MINIM == "deplin":
-        return "încă în probă: biletul cere încredere deplină"
+        return "doar verificat: biletul cere verificare completă"
     return f"atestarea nu e validă ({motiv_atestare})"
 
 
