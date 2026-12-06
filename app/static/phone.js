@@ -120,6 +120,7 @@ async function actualizeazaProfil() {
     $("cod").textContent = p.ultim_cod || "";
     $("provocare").hidden = !p.provocare;
     afiseazaCereriNas(p.cereri_nas || []);
+    afiseazaPortofel(p.aprobari || []);
     if (!p.buletin && !p.radacina && p.status !== "deplin" && p.status !== "respins") actualizeazaNasi(); else $("nas-fin").hidden = true;
     // telefon respins: nu mai poate face întâlniri (serverul refuză oricum); spunem clar de ce
     for (const b of ["btn-atinge", "btn-atinge-manual", "btn-qr", "btn-scan", "btn-qr-text"]) if ($(b)) $(b).disabled = !!p.respins;
@@ -409,4 +410,21 @@ async function actualizeazaNasi() {
 async function cereNas(nas) {
   try { await api("/api/nas/cerere", { fin: telefonId, nas }); nasiAfisati = ""; actualizeazaNasi(); }
   catch (e) { alert(e.message); }
+}
+
+
+// ---------- Portofel: ce au aprobat site-urile pentru acest om (de ex. biletul de la Arena 2080) ----------
+let portofelAfisat = "";
+function afiseazaPortofel(lista) {
+  const cheie = JSON.stringify(lista);
+  if (cheie === portofelAfisat) return;
+  const nou = portofelAfisat !== "" && lista.some((a) => a.bilet) && !portofelAfisat.includes('"bilet":true');
+  portofelAfisat = cheie;
+  $("portofel").hidden = !lista.length;
+  $("portofel-lista").innerHTML = lista.map((a) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #333">
+      <div><b>${esc(a.site)}</b><br><span class="mic">${a.bilet ? "bilet · un om = un bilet" : "a verificat că ești om"}${a.ora ? " · " + esc(a.ora) : ""}</span></div>
+      <div style="font-size:22px">${a.bilet ? "🎟️" : "✓"}</div>
+    </div>`).join("");
+  if (nou && navigator.vibrate) navigator.vibrate([80, 40, 80]);
 }

@@ -151,3 +151,14 @@ def sala_spre_prezentare():
     """Butonul „Sala · live” și tasta S din /demo (Aylin) duc aici; vederea sălii pentru proiector e /prezentare.
     Routerul admin e inclus în main.py înaintea celui de demo, deci această rută are prioritate."""
     return RedirectResponse("/prezentare", status_code=307)
+
+
+
+@router.post("/admin/site_reset")
+def golire_site(x_admin_token: str | None = Header(default=None)):
+    """Golește doar biletele și cererile site-ului demo (/site). Telefoanele, întâlnirile și statusurile rămân."""
+    _verifica_token(x_admin_token)
+    from app import verificare
+    verificare.reseteaza()
+    db.log_decizie("SITE_DEMO_GOLIT", "admin", "biletele site-ului demo au fost șterse", clock.zi_curenta())
+    return {"ok": True}

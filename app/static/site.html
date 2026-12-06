@@ -94,20 +94,21 @@
         anonim pentru acest site: nu numele tău și nici cine te-a garantat.</p>
     </div>
 
+    <div id="pas-rezultat" hidden>
+      <div class="rezultat" id="rezultat"></div>
+      <div class="ce-afla" id="ce-afla"></div>
+      <button class="sec" id="btn-din-nou">Ascunde rezultatul</button>
+    </div>
+
     <div id="pas-qr" hidden>
-      <div class="mic">Scanează cu telefonul pe care ai „Cele trei chei”<br>sau tastează codul în aplicație, la „Un site îți cere acordul”:</div>
+      <div class="mic" style="margin-top:14px"><b id="urmatorul" hidden style="color:var(--text)">Următorul om: </b>scanează cu telefonul pe care ai „Cele trei chei”<br>sau tastează codul în aplicație, la „Un site îți cere acordul”:</div>
       <div id="qr"></div>
       <div class="cod" id="cod">······</div>
       <div class="asteapta" id="asteapta">aștept acordul tău pe telefon…</div>
       <div><button class="sec" id="btn-anuleaza">Anulează</button></div>
     </div>
 
-    <div id="pas-rezultat" hidden>
-      <div class="rezultat" id="rezultat"></div>
-      <div class="ce-afla" id="ce-afla"></div>
-      <button class="sec" id="btn-din-nou">Încearcă din nou</button>
-    </div>
-  </section>
+</section>
 </main>
 
 <footer>Arena 2080 e un site fictiv, făcut pentru demonstrație. Verificarea folosește serverul „Cele trei chei” din sală.</footer>
@@ -141,21 +142,26 @@ async function linkTelefon() {
 }
 function arata(pas) { for (const p of ["pas-start", "pas-qr", "pas-rezultat"]) $(p).hidden = p !== pas; }
 
-$("btn-verifica").onclick = async () => {
+// QR-ul rămâne mereu pe ecran: după fiecare om (bilet sau refuz) apare singur un cod nou pentru următorul.
+let codNouLa = 0;
+async function pornesteVerificare() {
   try {
     const c = await api("/api/verificare/cerere", { site: SITE, scop: SCOP, site_id: SITE_ID });
-    cod = c.cod;
+    cod = c.cod; codNouLa = Date.now();
     $("cod").textContent = cod;
-    $("qr").innerHTML = "";
+    $("qr").innerHTML = ""; $("qr").hidden = false;
     const url = (await linkTelefon()) + "?verif=" + cod;
     try { new QRCode($("qr"), { text: url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { $("qr").hidden = true; }
-    arata("pas-qr");
+    $("pas-start").hidden = true; $("pas-qr").hidden = false;
     clearInterval(sondaj);
     sondaj = setInterval(verificaRaspuns, 1200);
   } catch (e) { alert(e.message); }
-};
+}
+$("btn-verifica").onclick = pornesteVerificare;
 $("btn-anuleaza").onclick = () => { clearInterval(sondaj); arata("pas-start"); };
-$("btn-din-nou").onclick = () => { clearInterval(sondaj); arata("pas-start"); };
+$("btn-din-nou").onclick = () => { $("pas-rezultat").hidden = true; };
+// un cod expiră după 3 minute: dacă nimeni nu l-a folosit, îl schimbăm singuri înainte
+setInterval(() => { if (!$("pas-qr").hidden && Date.now() - codNouLa > 150000) pornesteVerificare(); }, 5000);
 
 async function verificaRaspuns() {
   let r;
@@ -172,12 +178,12 @@ async function verificaRaspuns() {
   }
   let b;
   try { b = await api("/api/verificare/" + cod + "/bilet", {}); } catch (e) { b = { ok: false, motiv: e.message }; }
-  if (b.ok) final(true, "Bilet cumpărat ✓", `Ești om, verificat de alți oameni (${STATUS[r.status] || r.status}). Fără niciun CAPTCHA.`, r);
+  if (b.ok) final(true, "Bilet cumpărat ✓", `Ești om, verificat de alți oameni (${STATUS[r.status] || r.status}). Fără niciun CAPTCHA. Biletul a apărut pe telefonul tău, în Portofel.`, r);
   else final(false, "Nu putem vinde biletul", motivFrumos(b.motiv), r);
 }
 function motivFrumos(m) {
   if (/folosit/.test(m)) return "Codul a fost deja folosit. Fiecare verificare e de unică folosință: cere una nouă.";
-  if (/deja/.test(m)) return "Ai deja un bilet. Același om are același cod anonim pe acest site, oricâte conturi sau tab-uri ar deschide.";
+  if (/deja/.test(m)) return "Ai deja un bilet: îl vezi pe telefon, în Portofel. Același om are același cod anonim pe acest site, oricâte conturi sau tab-uri ar deschide.";
   return m.charAt(0).toUpperCase() + m.slice(1) + ".";
 }
 function final(ok, titlu, text, r) {
@@ -189,7 +195,10 @@ function final(ok, titlu, text, r) {
           ? "<b style='color:var(--verde)'>verificată ✓</b> (semnătură validă, cheia publică din <code>/.well-known/esti-uman.json</code>)"
           : "<b style='color:var(--rosu)'>nevalidă pentru acest bilet</b> (" + (atestare.motiv || "") + ")"}` : "")
     : "Site-ul nu a aflat nimic despre tine.";
-  arata("pas-rezultat");
+  $("pas-rezultat").hidden = false;
+  $("pas-start").hidden = true;
+  $("urmatorul").hidden = false;
+  pornesteVerificare();                       // cod nou pentru următorul om; QR-ul nu dispare
 }
 </script>
 </body>

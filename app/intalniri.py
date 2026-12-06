@@ -12,7 +12,7 @@ import json
 import secrets
 import time
 
-from app import clock, crypto, db, nas, provocare
+from app import clock, crypto, db, nas, provocare, verificare
 
 SESIUNE_SECUNDE = 90          # QR-ul e valabil 90 s (timp pentru scanare și confirmare)
 TIMP_MIN_INSCRIERE_MS = 1500  # poarta captcha: un formular completat sub 1,5 s e suspect
@@ -198,4 +198,5 @@ def profil(telefon_id: str) -> dict:
             "buletin": bool(t["buletin"]), "nr_intalniri": db.numar_intalniri(telefon_id),
             "ultim_cod": db.ultimul_cod(telefon_id), "zi": clock.zi_curenta(),
             "provocare": provocare.pentru_telefon(telefon_id),
-            "cereri_nas": nas.cereri_pentru(telefon_id)}
+            "cereri_nas": nas.cereri_pentru(telefon_id),
+            "aprobari": verificare.aprobari(telefon_id)}

@@ -20,7 +20,7 @@ CERERE_SECUNDE = 180
 STATUS_MINIM = "partial"      # regula site-ului demo (cu MOD_DEMO, „deplin” vine abia după ~140 s de probă)
 _lacat = threading.Lock()
 _cereri: dict = {}      # cod -> {site, scop, t, stare, status, pseudonim, telefon}
-_bilete: dict = {}      # (site, pseudonim) -> moment (demo: un bilet pe om)
+_bilete: dict = {}      # (site, pseudonim) -> {t, telefon, site} (demo: un bilet pe om)
 
 
 class Eroare(Exception):
@@ -156,7 +156,7 @@ def cumpara_bilet(cod: str, acum: float | None = None) -> dict:
         cheie = (site_id or site, pseud)
         if cheie in _bilete:
             return {"ok": False, "motiv": "ai deja un bilet: un om = un bilet", "pseudonim": pseud}
-        _bilete[cheie] = acum
+        _bilete[cheie] = {"t": acum, "telefon": telefon, "site": site}
         c["bilet"] = True
     db.log_decizie("BILET_VANDUT", telefon, f"{site}: un bilet pentru un om verificat ({r['status']})", clock.zi_curenta())
     return {"ok": True, "pseudonim": pseud, "status": r["status"]}
@@ -170,6 +170,25 @@ def _motiv(status: str, motiv_atestare: str) -> str:
     if status == "partial" and STATUS_MINIM == "deplin":
         return "încă în probă: biletul cere încredere deplină"
     return f"atestarea nu e validă ({motiv_atestare})"
+
+
+def aprobari(telefon_id: str, n: int = 5) -> list:
+    """„Portofelul” de pe telefon: site-urile care au verificat că e om și biletele primite (ale aceluiași om)."""
+    ident = db.identitate(telefon_id)
+    with _lacat:
+        rez = []
+        for c in _cereri.values():
+            if c["stare"] == "acceptat" and c["telefon"] and db.identitate(c["telefon"]) == ident:
+                rez.append({"site": c["site"], "status": c["status"], "bilet": bool(c.get("bilet")),
+                            "ora": time.strftime("%H:%M", time.localtime(c["t"]))})
+        bilete = {b["site"] for b in _bilete.values() if b["telefon"] and db.identitate(b["telefon"]) == ident}
+    # un rând pe site: biletul (dacă există) are prioritate față de o simplă verificare
+    pe_site = {}
+    for a in sorted(rez, key=lambda a: (a["bilet"], a["ora"])):
+        pe_site[a["site"]] = a
+    for site in bilete:
+        pe_site.setdefault(site, {"site": site, "status": None, "bilet": True, "ora": ""})["bilet"] = True
+    return sorted(pe_site.values(), key=lambda a: a["ora"], reverse=True)[:n]
 
 
 def reseteaza() -> None:

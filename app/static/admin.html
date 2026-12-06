@@ -27,6 +27,7 @@
   <input id="token" type="password" placeholder="ADMIN_TOKEN din .env">
   <button class="sec" onclick="salveazaToken()">Salvează tokenul</button>
   <button class="sec" onclick="actiune('/admin/recalculeaza')">Recalculează acum</button>
+  <button class="sec" onclick="actiune('/admin/site_reset')">Golește biletele site-ului demo</button>
   <button class="sec" onclick="if(confirm('Ștergi TOATE datele (telefoane, întâlniri, jurnal) și pornești de la ziua 0?')) actiune('/admin/reset_complet')">Resetare completă</button>
   <span id="mesaj"></span>
 </div>
