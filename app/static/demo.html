@@ -162,7 +162,7 @@
   #counterBig { font-size: 72px; font-weight: 600; line-height: 1; margin: 6px 0 4px; }
   #counterBig small { font-size: 30px; font-weight: 400; color: var(--muted); }
   #counterBig.ok { color: var(--deplin); } #counterBig.bad { color: var(--respins); }
-  #counterSub { font-size: 13px; color: #c9d2dc; }
+  #counterSub { font-size: 15px; line-height: 1.45; color: #c9d2dc; }
   #status { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 0 4px; }
   #status b.ok { color: var(--deplin); } #status b.err { color: var(--respins); }
   #log { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding-right: 2px; }
@@ -223,7 +223,6 @@
       <button class="atk" data-g="boti"><kbd>1</kbd>Boți</button>
       <button class="atk" data-g="carausi"><kbd>2</kbd>Cărăuși</button>
       <button class="atk" data-g="martori"><kbd>3</kbd>Martori plătiți</button>
-      <button class="atk" data-g="vieti"><kbd>4</kbd>Două vieți</button>
     </div>
     <button id="back">↺ Înapoi la intro</button>
     <div id="playRow">
@@ -313,12 +312,17 @@
     boti:    { title: "Boți", prefixes: ["A_", "D_", "E_", "F_", "U_"] },
     carausi: { title: "Cărăuși", prefixes: ["K_", "L_"] },
     martori: { title: "Martori plătiți", prefixes: ["P_", "Q_"] },
-    vieti:   { title: "Două vieți", prefixes: ["T_doua_lumi"] },
   };
   // corpuri folosite pe atac, dupa final.py v5 (pot fi inlocuite de "corpuri" din /sim/replay/meta, daca exista)
   let BODIES = { A_boti_server: 0, D_complici: 0, E_buletine_clonate: 0, F_buletine_furate: 0, U_semnatura_unilaterala: 0,
                  K_carausi: 20, K_carausi_pe_rand: 20, L_carausi_din_ziua_8: 20, P_martori_platiti: 1,
                  Q_martori_platiti_izolati: 1, T_doua_lumi: 1 };
+  // ce scrie sub cifra mare, pentru fiecare atac (pe scurt, ca să se citească de pe proiector)
+  const EXPLICA = {
+    boti: "Telefoane fără om în spate. Fără corp nu pot face întâlniri reale, deci nu primesc martori: nicio identitate.",
+    carausi: "Oameni reali care cară multe telefoane false. Telefoanele care apar mereu împreună sunt contopite: un corp = o identitate.",
+    martori: "Oameni reali mituiți să garanteze. Fiecare are doar 3 garanții pe lună și își riscă propria încredere: câștig minim.",
+  };
   const inGroup = (atac, g) => !!atac && GROUPS[g].prefixes.some(p => atac.startsWith(p));
 
   // =====================================================================
@@ -624,7 +628,7 @@
     big.innerHTML = `${ident} <small>/ ${bodies}</small>`;
     big.className = ident > bodies ? "bad" : "ok";
     document.getElementById("counter").classList.toggle("badc", ident > bodies);
-    sub.textContent = `${phones} telefoane false · oameni reali verificați: ${d.metrici.oameni_verificati_pct}% · simulat`;
+    sub.textContent = activeGroup ? EXPLICA[activeGroup] : "Toate atacurile la un loc. Apasă Boți, Cărăuși sau Martori plătiți ca să vezi fiecare atac.";
   }
 
   // ---------- derularea (butonul mic de langa roata) ----------
@@ -955,7 +959,7 @@
 
   // tastatura pentru prezentare:
   //   pe intro: Enter sau spatiu = Porneste simularea
-  //   pe centru: spatiu = derulare, sageti = zi inainte/inapoi, 1-4 = atacuri, 0 = toate, Esc = inapoi la intro
+  //   pe centru: spatiu = derulare, sageti = zi inainte/inapoi, 1-3 = atacuri, 0 = toate, Esc = inapoi la intro
   //   oriunde: S = vederea Sala · live (/demo/sala); acolo O = inapoi la orasul simulat
   document.addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -969,7 +973,7 @@
     if (e.key === " ") { e.preventDefault(); play.click(); }
     else if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); goDay(curDay + 1); }
     else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); goDay(curDay - 1); }
-    else if ("1234".includes(e.key)) document.querySelectorAll(".atk")[+e.key - 1].click();
+    else if ("123".includes(e.key)) document.querySelectorAll(".atk")[+e.key - 1].click();
     else if (e.key === "0" && activeGroup) document.querySelector(`.atk[data-g="${activeGroup}"]`).click();
     else if (e.key === "Escape") backToIntro();
   });
