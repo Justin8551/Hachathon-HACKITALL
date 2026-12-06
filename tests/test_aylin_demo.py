@@ -41,11 +41,21 @@ def test_pagina_noua_intro_si_roata():
 
 def test_buton_sala_live():
     html = client.get("/demo").text
-    # sala live s-a mutat pe /prezentare (pagina lui Justin); in /demo ramane doar butonul spre ea
-    assert 'id="salaLink"' in html and 'href="/prezentare"' in html and "Sala · live" in html
-    assert 'location.href = "/prezentare"' in html          # tasta S
-    for vechi in ("drawSalaZone", 'id="salaCard"', "qrcodejs", "/graf.json"):
-        assert vechi not in html                             # fara sala veche si fara cereri inutile
+    # in dreapta sus: butonul spre vederea salii (aceeasi interfata, datele din sala); tasta S
+    assert 'id="salaLink"' in html and 'href="/demo/sala"' in html and "Sala · live" in html
+    assert 'location.href = "/demo/sala"' in html
+    for vechi in ("drawSalaZone", 'id="salaCard"'):
+        assert vechi not in html                             # cercul si cardul vechi nu mai exista
+
+
+def test_vederea_sala():
+    r = client.get("/demo/sala")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+    html = r.text
+    assert "function startSala" in html and 'id="toCity"' in html and 'href="/demo"' in html
+    assert 'location.origin + "/phone"' in html and "cdnjs.cloudflare.com/ajax/libs/qrcodejs" in html
+    assert 'n.kind === "real"' in html and "/graf.json" in html
+    assert "/prezentare/link" in html and 'id="qrWarn"' in html   # QR din linkul tunelului, cu avertisment
 
 
 def test_mock_servit():
