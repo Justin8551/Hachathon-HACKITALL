@@ -119,6 +119,8 @@ async function actualizeazaProfil() {
     $("zi").textContent = p.zi;
     $("cod").textContent = p.ultim_cod || "";
     $("provocare").hidden = !p.provocare;
+    afiseazaCereriNas(p.cereri_nas || []);
+    if (!p.buletin && !p.radacina && p.status !== "deplin" && p.status !== "respins") actualizeazaNasi(); else $("nas-fin").hidden = true;
     // telefon respins: nu mai poate face întâlniri (serverul refuză oricum); spunem clar de ce
     for (const b of ["btn-atinge", "btn-atinge-manual", "btn-qr", "btn-scan", "btn-qr-text"]) if ($(b)) $(b).disabled = !!p.respins;
     if (p.respins) arata("Acest telefon a fost respins: e a doua identitate a aceluiași om. Nu mai poate face întâlniri.", "err");
@@ -354,3 +356,57 @@ async function raspundeVerificare(raspuns) {
 $("btn-verif-da").onclick = () => raspundeVerificare("da");
 $("btn-verif-nu").onclick = () => raspundeVerificare("nu");
 $("btn-verif-cod").onclick = () => deschideVerificare($("verif-cod").value);
+
+
+// ---------- Garanția de naș (om nou fără buletin) ----------
+let cereriNasAfisate = "";
+function afiseazaCereriNas(cereri) {
+  const cheie = cereri.map((c) => c.cerere).join(",");
+  if (cheie === cereriNasAfisate) return;              // nu redesenăm cât timp omul citește
+  cereriNasAfisate = cheie;
+  $("nas-cereri").innerHTML = cereri.map((c) => `
+    <div class="card" style="border-color:#2f855a;background:#0f2118" data-cerere="${c.cerere}">
+      <div style="font-size:19px;font-weight:600">🤝 ${esc(c.label)} îți cere garanția de naș</div>
+      <div class="mic" style="margin:4px 0 10px">Îl cunoști și răspunzi pentru el de acum? Dacă se dovedește fals,
+        pierzi și tu din încredere. Altfel, aplicăm regula normală: 3 zile de întâlniri.</div>
+      <button onclick="raspundeNas(${c.cerere}, '${esc(c.fin)}', 'garantez')">Garantez de acum</button>
+      <button class="sec" onclick="raspundeNas(${c.cerere}, '${esc(c.fin)}', 'asteapta')">Să mai aștepte (3 zile)</button>
+      <div class="nas-mesaj"></div>
+    </div>`).join("");
+  $("nas-cereri").hidden = !cereri.length;
+  if (cereri.length && navigator.vibrate) navigator.vibrate([60, 60, 60]);   // „notificarea” pe telefonul nașului
+}
+function esc(t) { return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+async function raspundeNas(cerere, fin, raspuns) {
+  const card = document.querySelector(`[data-cerere="${cerere}"]`);
+  try {
+    card.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const sig = await semneaza(canonic({ cerere: String(cerere), fin, nas: telefonId, raspuns }));
+    await api("/api/nas/raspuns", { cerere, nas: telefonId, raspuns, sig });
+    card.querySelector(".nas-mesaj").textContent = raspuns === "garantez" ? "Gata: garantezi pentru el de acum." : "Ok: rămâne regula de 3 zile.";
+    card.querySelector(".nas-mesaj").className = "nas-mesaj ok";
+  } catch (e) {
+    card.querySelector(".nas-mesaj").textContent = e.message; card.querySelector(".nas-mesaj").className = "nas-mesaj err";
+    card.querySelectorAll("button").forEach((b) => (b.disabled = false));
+  }
+}
+
+let nasiAfisati = "";
+async function actualizeazaNasi() {
+  try {
+    const lista = await api("/api/nas/posibili/" + telefonId);
+    $("nas-fin").hidden = !lista.length;
+    const cheie = JSON.stringify(lista);
+    if (cheie === nasiAfisati) return;
+    nasiAfisati = cheie;
+    const STARI = { cerut: "așteaptă răspunsul…", garantat: "garantează pentru tine ✓", amanat: "a zis să vă mai cunoașteți (3 zile)" };
+    $("nas-lista").innerHTML = lista.map((n) => n.stare
+      ? `<div style="padding:8px 0">${esc(n.label)}: <span class="${n.stare === "garantat" ? "ok" : "mic"}">${STARI[n.stare] || n.stare}</span></div>`
+      : `<button class="sec" onclick="cereNas('${esc(n.id)}')">Cere-i lui ${esc(n.label)} garanția</button>`).join("");
+  } catch (e) { /* încercăm la următorul profil */ }
+}
+async function cereNas(nas) {
+  try { await api("/api/nas/cerere", { fin: telefonId, nas }); nasiAfisati = ""; actualizeazaNasi(); }
+  catch (e) { alert(e.message); }
+}

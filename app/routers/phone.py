@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app import ciocnire, delegare, intalniri, provocare, rules_adapter, verificare
+from app import ciocnire, delegare, intalniri, nas, provocare, rules_adapter, verificare
 
 router = APIRouter()
 
@@ -77,6 +77,18 @@ class RaspunsVerificare(BaseModel):
     sig: str            # semnătura telefonului pe {cod, raspuns, site}
 
 
+class CerereNas(BaseModel):
+    fin: str
+    nas: str
+
+
+class RaspunsNas(BaseModel):
+    cerere: int
+    nas: str
+    raspuns: str        # "garantez" sau "asteapta"
+    sig: str            # semnătura nașului pe {cerere, fin, nas, raspuns}
+
+
 class Unilateral(BaseModel):
     a: str
     b: str
@@ -86,7 +98,7 @@ class Unilateral(BaseModel):
 def _ruleaza(f, *args):
     try:
         return f(*args)
-    except (intalniri.Eroare, delegare.Eroare, verificare.Eroare, ValueError) as e:
+    except (intalniri.Eroare, delegare.Eroare, verificare.Eroare, nas.Eroare, ValueError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -219,3 +231,23 @@ def api_verificare_rezultat(cod: str):
 @router.post("/api/verificare/{cod}/bilet")
 def api_verificare_bilet(cod: str):
     return _ruleaza(verificare.cumpara_bilet, cod)
+
+
+
+# ---------- Garanția de naș (om nou fără buletin): nașul garantează de acum sau lasă regula de 3 zile ----------
+
+@router.get("/api/nas/posibili/{telefon_id}")
+def api_nas_posibili(telefon_id: str):
+    return _ruleaza(nas.posibili, telefon_id)
+
+
+@router.post("/api/nas/cerere")
+def api_nas_cerere(c: CerereNas):
+    return _ruleaza(nas.cere, c.fin, c.nas)
+
+
+@router.post("/api/nas/raspuns")
+def api_nas_raspuns(c: RaspunsNas):
+    r = _ruleaza(nas.raspunde, c.cerere, c.nas, c.raspuns, c.sig)
+    rules_adapter.cere_recalculare()
+    return r

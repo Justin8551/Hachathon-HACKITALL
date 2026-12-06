@@ -44,6 +44,11 @@ except ImportError:
         return _evaluate_provizoriu(stare, zi, proba=config.proba_zile())
 
 
+def _are_camp(nume: str) -> bool:
+    """Motorul lui Tibi primește un câmp nou doar după ce îl adaugă în Stare (altfel nu-l trimitem)."""
+    return nume in getattr(Stare, "__dataclass_fields__", {})
+
+
 def construieste_stare() -> "Stare":
     telefoane = db.toate_telefoanele()
     verif = db.toti_verificatii()
@@ -57,6 +62,7 @@ def construieste_stare() -> "Stare":
         fara_continuitate_zile={k: v["fara_continuitate"] for k, v in verif.items() if v["fara_continuitate"]},
         grupuri_provocare_esuata=db.grupuri_provocare_esuata(),
         **({"pastrati": db.pastrati_provocari()} if MOTOR == "provizoriu" else {}),
+        **({"garantii_nas": db.garantii_nas()} if _are_camp("garantii_nas") else {}),
     )
 
 

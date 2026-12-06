@@ -83,6 +83,14 @@ CREATE TABLE IF NOT EXISTS intalniri_respinse(
     zi INTEGER NOT NULL,
     motiv TEXT
 );
+CREATE TABLE IF NOT EXISTS garantii_nas(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nas TEXT NOT NULL,
+    fin TEXT NOT NULL,
+    stare TEXT NOT NULL,          -- cerut | garantat | amanat
+    zi INTEGER NOT NULL,
+    sig TEXT
+);
 CREATE TABLE IF NOT EXISTS delegari(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     om TEXT NOT NULL,
@@ -131,7 +139,7 @@ def init_db() -> None:
 
 
 TABELE_DATE = ("telefoane", "sesiuni", "intalniri", "intalniri_respinse", "liste_auz", "sponsorizari",
-                "verificati", "decizii", "provocari", "delegari", "meta")
+                "verificati", "decizii", "provocari", "delegari", "garantii_nas", "meta")
 
 
 def sterge_tot() -> None:
@@ -327,6 +335,41 @@ def seteaza_identitati(identitate_a: dict) -> None:
 def identitate(telefon_id: str) -> str:
     v = get_meta("identitate_a")
     return (json.loads(v).get(telefon_id) if v else None) or telefon_id
+
+
+def adauga_cerere_nas(nas: str, fin: str, zi: int) -> int:
+    with conectare() as con:
+        r = con.execute("SELECT id FROM garantii_nas WHERE nas=? AND fin=? AND stare IN ('cerut','garantat')", (nas, fin)).fetchone()
+        if r:
+            return r["id"]
+        return con.execute("INSERT INTO garantii_nas(nas, fin, stare, zi) VALUES(?,?,'cerut',?)", (nas, fin, zi)).lastrowid
+
+
+def cerere_nas(id_: int):
+    with conectare() as con:
+        r = con.execute("SELECT * FROM garantii_nas WHERE id=?", (id_,)).fetchone()
+        return dict(r) if r else None
+
+
+def raspunde_cerere_nas(id_: int, stare: str, sig: str) -> None:
+    with conectare() as con:
+        con.execute("UPDATE garantii_nas SET stare=?, sig=? WHERE id=?", (stare, sig, id_))
+
+
+def cereri_nas_pentru(nas: str) -> list:
+    with conectare() as con:
+        return [dict(r) for r in con.execute("SELECT * FROM garantii_nas WHERE nas=? AND stare='cerut' ORDER BY id", (nas,))]
+
+
+def cereri_nas_ale(fin: str) -> list:
+    with conectare() as con:
+        return [dict(r) for r in con.execute("SELECT * FROM garantii_nas WHERE fin=? ORDER BY id", (fin,))]
+
+
+def garantii_nas() -> set:
+    """(nas, fin) pentru garanțiile acceptate: întâlnirea dintre ei contează ca naș imediat (fără cele 3 zile)."""
+    with conectare() as con:
+        return {(r["nas"], r["fin"]) for r in con.execute("SELECT nas, fin FROM garantii_nas WHERE stare='garantat'")}
 
 
 def sterge_verificati_din(identitati: list) -> None:

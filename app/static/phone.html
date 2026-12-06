@@ -36,7 +36,7 @@
   <p>Telefonul își face o cheie secretă, care nu-l părăsește niciodată.</p>
   <input id="label" type="text" placeholder="Numele tău (scurt)" maxlength="24">
   <input id="website" class="ascuns" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <p><label><input id="buletin" type="checkbox"> Am buletin cu cip <span class="mic">(simulat în demo)</span></label></p>
+  <p><label><input id="buletin" type="checkbox" checked> Am buletin cu cip <span class="mic">(simulat în demo)</span></label></p>
   <button id="btn-inscriere">Intră în rețea</button>
 </div>
 
@@ -48,6 +48,15 @@
       <span id="nume"></span> · <span id="nr">0</span> întâlniri · ziua <span id="zi">0</span><br>
       <span id="cod"></span>
     </p>
+  </div>
+
+  <div id="nas-cereri" hidden></div>
+
+  <div id="nas-fin" class="card" hidden style="border-color:#2f855a">
+    <div style="font-size:18px;font-weight:600">🤝 Fără buletin? Cere garanția unui naș</div>
+    <div class="mic" style="margin:4px 0 8px">Un om verificat pe care l-ai atins poate garanta pentru tine de acum,
+      în loc să aștepți 3 zile. El răspunde pentru tine.</div>
+    <div id="nas-lista"></div>
   </div>
 
   <div id="verif" class="card" hidden style="border-color:#6b5bd6;background:#17132e">

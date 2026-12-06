@@ -28,7 +28,8 @@ class Stare:
     verificati_din: dict = field(default_factory=dict)     # {id: zi}
     fara_continuitate_zile: dict = field(default_factory=dict)
     grupuri_provocare_esuata: list = field(default_factory=list)
-    pastrati: set = field(default_factory=set)   # din fiecare grup picat: cine rămâne (decis la închiderea provocării)
+    pastrati: set = field(default_factory=set)
+    garantii_nas: set = field(default_factory=set)   # (nas, fin): nașul garantează de acum, fără cele NAS_DAYS zile   # din fiecare grup picat: cine rămâne (decis la închiderea provocării)
 
 
 @dataclass
@@ -75,7 +76,7 @@ def evaluate(stare: Stare, zi: int, proba: int = 14) -> Rezultat:
         for t in candidati:
             vw = martori[t] & verificati
             if not buletin[t]:
-                vw = {m for m in vw if len(zile_pereche[frozenset((t, m))]) >= NAS_DAYS}
+                vw = {m for m in vw if len(zile_pereche[frozenset((t, m))]) >= NAS_DAYS or (m, t) in stare.garantii_nas}
             if len(vw) < 2:
                 cod[t] = "ASTEAPTA_NASI" if not buletin[t] else "ASTEAPTA_MARTORI"
                 continue
