@@ -65,8 +65,8 @@ Pagina /prezentare găsește singură linkul tunelului și îl pune în QR. Dac�
 | `/prezentare` | Pentru proiector: graful sălii, un QR mare pentru public, evenimente în timp real |
 | `/site` | Site demo (Arena 2080) care cere „dovedește că ești om” în loc de CAPTCHA |
 | `/demo` | Pagina de demo a echipei (Aylin) |
-| `/sim` | Simularea fermelor de boți (Tibi) |
-| `/atestare`, `/.well-known/esti-uman.json`, `/verifica` | Serviciul de atestare pentru site-uri (Tibi) |
+| `/sim/replay/meta`, `/sim/replay/{zi}` | Datele simulării fermelor de boți, zi cu zi, pentru reluarea din /demo (Tibi) |
+| `/atestare`, `/verifica` (POST), `/.well-known/esti-uman.json` | Serviciul de atestare pentru site-uri: emite și verifică dovada, publică cheia (Tibi) |
 | `/health` | Starea serverului |
 
 ## Setări `.env`
