@@ -232,6 +232,9 @@ def evaluate(stare, zi):
     martori = defaultdict(set)
     nasi = defaultdict(set)
     recenti = defaultdict(set)
+    # garanția de naș (perechi de telefoane -> perechi de identități); are efect doar între telefoane care s-au întâlnit
+    garantate = {(identitate_a[n], identitate_a[f]) for n, f in stare.garantii_nas
+                 if n in identitate_a and f in identitate_a}
     for pereche, zile in zile_pereche.items():
         a, b = sorted(pereche)
         ra, rb = identitate_a[a], identitate_a[b]
@@ -240,6 +243,11 @@ def evaluate(stare, zi):
         martori[ra].add(rb); martori[rb].add(ra)
         if len(zile) >= C.NAS_DAYS:
             nasi[ra].add(rb); nasi[rb].add(ra)
+        else:                                   # garanția merge într-o singură direcție: nas -> fin
+            if (ra, rb) in garantate:
+                nasi[rb].add(ra)
+            if (rb, ra) in garantate:
+                nasi[ra].add(rb)
         if max(zile) > zi - C.SPONSOR_FEREASTRA:
             recenti[ra].add(rb); recenti[rb].add(ra)
 

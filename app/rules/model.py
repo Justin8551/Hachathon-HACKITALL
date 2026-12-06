@@ -45,6 +45,7 @@ class Stare:
     verificati_din: dict = field(default_factory=dict)     # telefon (identitate) -> ziua verificării
     fara_continuitate_zile: dict = field(default_factory=dict)  # identitate -> zile la rând fără continuitate
     grupuri_provocare_esuata: list = field(default_factory=list)  # list[set[telefon]]
+    garantii_nas: set = field(default_factory=set)         # perechi (nas, fin): nașul garantează „de acum”, fără cele 3 zile
 
 
 @dataclass
