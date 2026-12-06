@@ -170,3 +170,18 @@ def test_provocare_auto_implicit_din_mediu(monkeypatch):
     assert provocare.auto_activ() is False
     provocare.seteaza_auto(True)
     assert provocare.auto_activ() is True
+
+
+def test_provocarea_picata_sterge_statutul_castigat():
+    """Cerința motorului lui Tibi: la eșec, telefoanele grupului ies din verificati_din (statutul se recâștigă prin martori)."""
+    m1, m2, x1, x2 = sala()
+    intalnire_la(x1, m1, 900.0); intalnire_la(x1, m2, 901.0)
+    intalnire_la(x2, m1, 902.0); intalnire_la(x2, m2, 903.0)
+    rules_adapter.recalculeaza()
+    for x in (x1, x2):
+        db.marcheaza_verificat_din(x.id, 0)                      # amândoi aveau statut câștigat
+    assert {x1.id, x2.id} <= set(rules_adapter.construieste_stare().verificati_din)
+    provocare.porneste([x1.id, x2.id], acum=1000.0)
+    provocare.evalueaza(acum=1061.0)
+    vd = rules_adapter.construieste_stare().verificati_din
+    assert x1.id not in vd and x2.id not in vd

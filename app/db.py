@@ -319,6 +319,13 @@ def marcheaza_verificat_din(identitate: str, zi: int) -> None:
                     (identitate, zi))
 
 
+def sterge_verificati_din(identitati: list) -> None:
+    """Provocare picată: grupul pierde statutul câștigat (decizia 2 nu se mai aplică) și îl recâștigă prin martori.
+    Rândul rămâne (statusul curent se rescrie la recalculare), doar ziua verificării se șterge (din_zi = -1)."""
+    with conectare() as con:
+        con.executemany("UPDATE verificati SET din_zi=-1 WHERE identitate=?", [(i,) for i in identitati])
+
+
 def seteaza_fara_continuitate(contor: dict) -> None:
     """Înlocuiește contorul vechi cu cel întors de motor (fara_continuitate_zile)."""
     with conectare() as con:

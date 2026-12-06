@@ -144,6 +144,9 @@ def evalueaza(acum: float | None = None) -> list:
         elif acum > p["termen"]:
             pastrat = pastreaza(p["grup"])
             db.inchide_provocare(p["id"], "esuata", {**p["raspunsuri"], "pastrat": pastrat})
+            # grupul devine o singură identitate și își recâștigă statutul prin martori (motorul lui Tibi):
+            # statutul vechi al telefoanelor din grup nu mai e păstrat (decizia 2 nu se aplică după o provocare picată)
+            db.sterge_verificati_din(p["grup"])
             db.log_decizie("PROVOCARE_ESUATA", ",".join(p["grup"]),
                            "nu toate telefoanele au fost atinse de martori diferiți în același minut: un singur corp, "
                            f"rămâne {pastrat}", clock.zi_curenta())
