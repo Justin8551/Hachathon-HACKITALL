@@ -191,3 +191,25 @@ def test_adaptorul_pastreaza_identitatile_din_motor():
     rules_adapter.recalculeaza()
     assert db.identitate(a.id) == a.id and db.identitate(b.id) == b.id
     assert db.identitate("necunoscut") == "necunoscut"
+
+
+def test_portofelul_arata_biletul_pe_telefon():
+    ana = Telefon("Ana"); db.seteaza_status(ana.id, "deplin")
+    assert verificare.aprobari(ana.id) == []
+    c = verificare.cerere("Arena 2080", "bilet")["cod"]
+    raspunde(ana, c)
+    assert verificare.aprobari(ana.id)[0]["bilet"] is False          # doar verificat
+    verificare.cumpara_bilet(c)
+    a = verificare.aprobari(ana.id)
+    assert len(a) == 1 and a[0]["site"] == "Arena 2080" and a[0]["bilet"] is True
+    from app import intalniri
+    assert intalniri.profil(ana.id)["aprobari"][0]["bilet"] is True
+    verificare.reseteaza()                                             # „Golește biletele site-ului demo”
+    assert verificare.aprobari(ana.id) == []
+    assert verificare.cumpara_bilet(cumpara_din_nou(ana))["ok"] is True
+
+
+def cumpara_din_nou(tel):
+    c = verificare.cerere("Arena 2080", "bilet")["cod"]
+    raspunde(tel, c)
+    return c
