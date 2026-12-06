@@ -64,6 +64,7 @@ function salveazaToken() {
   arata("Token salvat.");
 }
 function arata(t, cls) { const m = document.getElementById("mesaj"); m.textContent = t; m.className = cls || ""; }
+const NUME_STATUS = { gri: "neidentificat", partial: "în probă", deplin: "om", respins: "respins" };
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 async function actiune(cale, corp) {
@@ -82,10 +83,10 @@ async function incarca() {
     document.getElementById("telefoane").innerHTML = tel.map((t) => `
       <tr><td><input type="checkbox" ${bifate.has(t.id) ? "checked" : ""} onchange="bifeaza('${esc(t.id)}', this.checked)"></td>
       <td>${esc(t.label)}</td><td class="mono">${esc(t.id)}</td>
-      <td><span class="pill ${esc(t.status)}">${esc(t.status)}${t.radacina ? " · rădăcină" : ""}</span></td>
+      <td><span class="pill ${esc(t.status)}">${esc(NUME_STATUS[t.status] || t.status)}${t.radacina ? " · super" : ""}</span></td>
       <td>${t.buletin ? "da" : "nu (naș)"}</td><td>${t.intalniri}</td>
       <td><button class="sec" onclick="actiune('/admin/radacina', {telefon_id: '${esc(t.id)}', radacina: ${!t.radacina}})">
-        ${t.radacina ? "scoate rădăcina" : "fă rădăcină"}</button></td></tr>`).join("");
+        ${t.radacina ? "scoate super" : "fă super"}</button></td></tr>`).join("");
     document.getElementById("decizii").innerHTML = dec.map((d) => {
       const cls = /RESPINS|ESUATA|INVALIDA|HONEYPOT|TOO_FAST/.test(d.cod) ? "rosu" : /ACCEPTAT|DEPLIN|RADACINA|PARTIAL|TRECUTA|SEMNATA/.test(d.cod) ? "verde" : "";
       return `<tr><td class="mono">${esc(d.ts.slice(11))}</td><td>${d.zi}</td><td class="mono ${cls}">${esc(d.cod)}</td>

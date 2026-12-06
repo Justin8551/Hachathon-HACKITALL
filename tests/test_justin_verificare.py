@@ -41,7 +41,7 @@ def test_pseudonimul_difera_intre_site_uri():
 def test_gri_si_respins_nu_cumpara():
     gri, rau = Telefon("Gri"), Telefon("Rau")
     db.seteaza_status(rau.id, "respins")
-    for tel, cuvant in ((gri, "neverificat"), (rau, "respins")):
+    for tel, cuvant in ((gri, "neidentificat"), (rau, "respins")):
         c = verificare.cerere("Arena 2080", "bilet")["cod"]
         raspunde(tel, c)
         b = verificare.cumpara_bilet(c)
@@ -173,7 +173,7 @@ def test_cu_atestare_gri_si_respins_nu_primesc_bilet(monkeypatch):
     _atestare_falsa(monkeypatch)
     gri, rau = Telefon("Gri"), Telefon("Rau")
     db.seteaza_status(rau.id, "respins")
-    assert "neverificat" in cumpara(gri)[1]["motiv"]
+    assert "neidentificat" in cumpara(gri)[1]["motiv"]
     assert "respins" in cumpara(rau)[1]["motiv"]
 
 
