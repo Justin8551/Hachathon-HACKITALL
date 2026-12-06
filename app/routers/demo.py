@@ -26,6 +26,12 @@ def demo_page():
     return FileResponse(STATIC / "demo.html", media_type="text/html")
 
 
+@router.get("/demo/sala", include_in_schema=False)
+def demo_sala_page():
+    # aceeasi pagina ca /demo, dar in vederea „Sala · live” (datele din sala, din /graf.json)
+    return FileResponse(STATIC / "demo.html", media_type="text/html")
+
+
 @router.get("/demo/mock/{name}", include_in_schema=False)
 def demo_mock(name: str):
     # doar fisiere .json direct din app/static/mock/, fara subfoldere
