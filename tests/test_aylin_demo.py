@@ -25,7 +25,7 @@ def test_pagina_demo():
     assert "Derulează zilele" in html
     for buton in ("Boți", "Cărăuși", "Martori plătiți", "Două vieți"):
         assert buton in html
-    for url in ("/sim/replay/meta", "/sim/replay/", "/graf.json", "/admin/decizii.json", "/demo/mock/"):
+    for url in ("/sim/replay/meta", "/sim/replay/", "/admin/decizii.json", "/demo/mock/"):
         assert url in html
     assert 'get("mock") === "1"' in html
 
@@ -39,16 +39,13 @@ def test_pagina_noua_intro_si_roata():
     assert 'get("intro") === "0"' in html
 
 
-def test_sala_live_si_qr():
+def test_buton_sala_live():
     html = client.get("/demo").text
-    # zona salii (doar telefoanele reale), contorul ei si codul QR generat din pagina
-    assert "Sala · live" in html and 'id="salaCard"' in html
-    assert "function drawSalaZone" in html          # cercul salii, desenat in graful din stanga
-    for cuvant in ('id="salaN"', 'id="sGri"', 'id="sPar"', 'id="sDep"', 'id="sRes"'):
-        assert cuvant in html
-    assert "cdnjs.cloudflare.com/ajax/libs/qrcodejs" in html
-    assert 'location.origin + "/phone"' in html
-    assert 'n.kind === "real"' in html
+    # sala live s-a mutat pe /prezentare (pagina lui Justin); in /demo ramane doar butonul spre ea
+    assert 'id="salaLink"' in html and 'href="/prezentare"' in html and "Sala · live" in html
+    assert 'location.href = "/prezentare"' in html          # tasta S
+    for vechi in ("drawSalaZone", 'id="salaCard"', "qrcodejs", "/graf.json"):
+        assert vechi not in html                             # fara sala veche si fara cereri inutile
 
 
 def test_mock_servit():
