@@ -1,7 +1,9 @@
-"""Construiește /graf.json (contractul 2): oamenii reali din sală, pentru pagina /demo a Aylinei."""
+# Graful sălii pentru /demo și /prezentare: cine e în rețea, ce status are și cine s-a întâlnit cu cine.
+
 from app import clock, db
 
 
+# Statusul pe care îl afișăm. Rădăcinile sunt mereu „deplin”, restul vin din motor.
 def status_telefon(t: dict, verif: dict) -> str:
     if t["radacina"]:
         return "deplin"
@@ -9,6 +11,7 @@ def status_telefon(t: dict, verif: dict) -> str:
     return v["nivel"] if v else "gri"
 
 
+# Nodurile sunt telefoanele, liniile sunt întâlnirile semnate (o linie pe pereche) și cele respinse.
 def graf() -> dict:
     telefoane = db.toate_telefoanele()
     ids = {t["id"] for t in telefoane}

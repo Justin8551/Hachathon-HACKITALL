@@ -1,23 +1,14 @@
-"""Motor de reguli PROVIZORIU (Justin), până vine motorul real al lui Tibi în app/rules/engine.py.
+# Motorul nostru de rezervă, mai simplu decât al lui Tibi. Îl folosim doar dacă al lui nu e instalat.
+# Ce face: rădăcinile sunt de încredere; un om nou e verificat de 2 martori verificați (fără buletin: nași,
+# 3 zile cu fiecare sau garanție de acum); fiecare martor are 3 garanții pe lună; după probă devii „deplin”.
 
-Respectă aceeași interfață (contractul 5): evaluate(stare, zi) -> Rezultat.
-Aplică doar o parte din reguli, suficient pentru demo:
-  - rădăcinile sunt „deplin”;
-  - R4: verificat dacă te-au întâlnit >= 2 identități deja verificate;
-  - R8: sponsorii sunt cei 2 martori cu cel mai mult buget (3 la 30 de zile), aleși automat (decizia 5);
-  - R10: fără buletin, contează doar martorii întâlniți în >= 3 zile diferite;
-  - R9: „deplin” după PROBA zile de la prima întâlnire, altfel „partial”;
-  - decizia 2: cine a fost verificat rămâne verificat;
-  - provocarea simultană eșuată: grupul e un singur corp, rămâne identitatea cu cea mai multă încredere
-    (aleasă când pică provocarea: status, buletin, ordinea înscrierii), restul „respins”.
-NU aplică: R3 contopirea, R5 SybilRank, R6 continuitatea, R7 complementaritatea. Acelea sunt în motorul lui Tibi.
-"""
 from collections import defaultdict
 from dataclasses import dataclass, field
 
 BUDGET, BUDGET_PERIOD, NAS_DAYS = 3, 30, 3
 
 
+# Tot ce primește motorul: telefoanele, întâlnirile, rădăcinile, garanțiile date și cine e deja verificat.
 @dataclass
 class Stare:
     telefoane: list                      # [(id, buletin: bool)]
@@ -28,10 +19,11 @@ class Stare:
     verificati_din: dict = field(default_factory=dict)     # {id: zi}
     fara_continuitate_zile: dict = field(default_factory=dict)
     grupuri_provocare_esuata: list = field(default_factory=list)
-    pastrati: set = field(default_factory=set)
-    garantii_nas: set = field(default_factory=set)   # (nas, fin): nașul garantează de acum, fără cele NAS_DAYS zile   # din fiecare grup picat: cine rămâne (decis la închiderea provocării)
+    pastrati: set = field(default_factory=set)       # din fiecare grup picat: cine rămâne (decis la închiderea provocării)
+    garantii_nas: set = field(default_factory=set)   # (nas, fin): nașul garantează de acum, fără cele NAS_DAYS zile
 
 
+# Ce întoarce motorul: statusul și motivul pentru fiecare, plus garanțiile și verificările noi.
 @dataclass
 class Rezultat:
     status: dict
@@ -41,6 +33,7 @@ class Rezultat:
     verificati_noi: dict
 
 
+# Aici se decide, pentru fiecare telefon: gri, în probă, deplin sau respins, și de ce.
 def evaluate(stare: Stare, zi: int, proba: int = 14) -> Rezultat:
     buletin = dict(stare.telefoane)
     ordine = {t: i for i, (t, _) in enumerate(stare.telefoane)}
@@ -64,6 +57,7 @@ def evaluate(stare: Stare, zi: int, proba: int = 14) -> Rezultat:
         if z > zi - BUDGET_PERIOD:
             folosit[m] += 1
 
+    # Câte garanții îi mai rămân martorului în luna asta.
     def buget(m):
         return BUDGET - folosit[m]
 

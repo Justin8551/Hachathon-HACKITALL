@@ -1,15 +1,7 @@
-"""Provocarea simultană (propusă în document, aici live).
+# Provocarea simultană: dacă bănuim că două telefoane sunt ale aceluiași om, le cerem ca în același minut
+# fiecare să fie confirmat de alt martor verificat. Un om nu poate fi în două locuri deodată.
+# Pornește singură când aceleași telefoane sunt atinse pe rând de aceiași martori; se poate opri din /admin.
 
-Pornește SINGURĂ (detecteaza): când două telefoane au fost atinse de aceiași martori (cel puțin SUSPECT_MARTORI),
-de fiecare dată una imediat după alta (nimeni între ele) și la cel mult SUSPECT_SECUNDE —
-tiparul unui om care umblă cu două telefoane. Doi prieteni reali prinși așa trec ușor: fiecare merge la alt martor.
-Adminul nu face nimic; butonul din /admin e doar rezervă.
-În următoarele DURATA secunde, FIECARE telefon din grup trebuie să aibă o întâlnire acceptată
-(prin atingere sau QR) cu un martor verificat, iar martorii trebuie să fie DIFERIȚI și din afara grupului.
-Un om cu două telefoane nu poate fi în fața a doi martori diferiți în același minut.
-Rezultat: PROVOCARE_TRECUTA, sau PROVOCARE_ESUATA -> grupul e tratat ca un singur corp
-(motorul păstrează primul telefon înscris și le respinge pe celelalte).
-"""
 import secrets
 import time
 
@@ -20,11 +12,13 @@ SUSPECT_SECUNDE = 120.0   # cele două atingeri la același martor, la cel mult 
 SUSPECT_MARTORI = 2       # ... la cel puțin atâția martori diferiți
 
 
+# Cine poate fi martor într-o provocare: oamenii verificați și rădăcinile.
 def _verificati() -> set:
     v = {k for k, r in db.toti_verificatii().items() if r["nivel"] in ("partial", "deplin")}
     return v | {t["id"] for t in db.toate_telefoanele() if t["radacina"]}
 
 
+# Pornim provocarea pentru grup: de acum au un minut să fie confirmați de martori diferiți.
 def porneste(grup: list, acum: float | None = None, motiv: str = "pornită de admin") -> dict:
     acum = time.time() if acum is None else acum
     grup = sorted(set(grup))
@@ -41,11 +35,13 @@ def porneste(grup: list, acum: float | None = None, motiv: str = "pornită de ad
     return {"id": pid, "cod": cod, "grup": grup, "termen": acum + DURATA}
 
 
+# Provocările pornesc singure? Implicit da, dar se poate opri din /admin.
 def auto_activ() -> bool:
     v = db.get_meta("provocare_auto")
     return config.provocare_auto_implicit() if v is None else v == "1"
 
 
+# Pornim sau oprim provocările automate (le oprim cât intră publicul la coadă).
 def seteaza_auto(activ: bool) -> None:
     db.set_meta("provocare_auto", "1" if activ else "0")
 
@@ -92,6 +88,7 @@ def pastreaza(grup: list) -> str:
                                       -int(bool(dupa_id[t]["buletin"])), ordine[t]))
 
 
+# Toate perechile dintr-un grup, ca să nu provocăm de două ori aceeași pereche.
 def _perechi(grup: list) -> list:
     return [(a, b) for i, a in enumerate(grup) for b in grup[i + 1:]]
 
@@ -114,6 +111,7 @@ def _distincti(martori: dict) -> dict | None:
     ordine = sorted(martori, key=lambda t: len(martori[t]))
     ales = {}
 
+    # Încercăm martor cu martor; dacă nu iese, ne întoarcem și încercăm altă combinație.
     def caut(i):
         if i == len(ordine):
             return True

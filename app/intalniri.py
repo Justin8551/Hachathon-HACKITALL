@@ -1,13 +1,6 @@
-"""Logica pentru înscriere și întâlnirea prin QR (R1, semnătura dublă). Fără FastAPI, ca să fie ușor de testat.
+# Înscrierea și întâlnirile. O întâlnire contează doar dacă o semnează AMBELE telefoane,
+# fiecare cu cheia lui secretă, care nu iese niciodată din telefon.
 
-Fluxul (contractul 6):
-  A: start -> primește {session_id, nonce} și le pune în QR, împreună cu amprenta cheii lui (pk_a).
-  B: scanează, construiește mesajul {nonce, pk_a, pk_b, session_id, ts}, îl semnează -> alatura.
-  A: vede că B s-a alăturat, semnează ACELAȘI mesaj -> confirma.
-  Server: acceptă doar dacă ambele semnături sunt valide pe același mesaj, sesiunea nu a expirat,
-          nonce-ul nu a mai fost folosit și A != B.
-Orice altceva e respins și scris în jurnal cu INTALNIRE_RESPINSA_SEMNATURA.
-"""
 import json
 import secrets
 import time
@@ -25,10 +18,12 @@ class Eroare(Exception):
     """Cerere invalidă; mesajul e cel arătat utilizatorului."""
 
 
+# Ora curentă; în teste o putem da noi, ca să nu depindem de ceas.
 def _acum(acum):
     return time.time() if acum is None else acum
 
 
+# Cheia publică a telefonului, din baza de date.
 def _jwk(telefon_id: str) -> dict:
     t = db.get_telefon(telefon_id)
     if not t:
@@ -36,15 +31,18 @@ def _jwk(telefon_id: str) -> dict:
     return json.loads(t["pubkey_jwk"])
 
 
+# Amprenta scurtă a cheii ("x.y"); o folosim ca să știm cine a semnat.
 def amprenta(telefon_id: str) -> str:
     return crypto.amprenta_jwk(_jwk(telefon_id))
 
 
+# Mesajul semnat de ambele telefoane: aceleași câmpuri, în aceeași ordine, pe ambele părți.
 def mesaj(session_id: str, nonce: str, pk_a: str, pk_b: str, ts: str) -> bytes:
     return crypto.mesaj_canonic({"nonce": nonce, "pk_a": pk_a, "pk_b": pk_b,
                                  "session_id": session_id, "ts": ts})
 
 
+# Respingem întâlnirea, o notăm ca respinsă (apare cu roșu în graf) și oprim aici.
 def _respinge(a, b, motiv: str) -> None:
     zi = clock.zi_curenta()
     db.adauga_intalnire_respinsa(a, b, zi, motiv)
@@ -65,6 +63,7 @@ def e_respins(telefon_id: str) -> bool:
     return bool(v and v["nivel"] == "respins")
 
 
+# Un telefon respins nu mai are voie la întâlniri; dacă încearcă, îl oprim și notăm.
 def verifica_nu_e_respins(telefon_id: str, celalalt: str | None = None) -> None:
     if e_respins(telefon_id):
         zi = clock.zi_curenta()
@@ -104,6 +103,7 @@ def inscriere(pubkey_jwk: dict, label: str, buletin: bool,
 
 # ---------- întâlnirea ----------
 
+# Telefonul A pornește întâlnirea: primește un cod scurt pentru QR și ce trebuie semnat.
 def start(telefon_id: str, acum: float | None = None) -> dict:
     pk_a = amprenta(telefon_id)
     verifica_nu_e_respins(telefon_id)
@@ -114,6 +114,7 @@ def start(telefon_id: str, acum: float | None = None) -> dict:
     return {"session_id": session_id, "nonce": nonce, "pk_a": pk_a, "expira_in": SESIUNE_SECUNDE}
 
 
+# Sesiunea trebuie să existe și să nu fi expirat.
 def _sesiune_valida(session_id: str, acum) -> dict:
     s = db.get_sesiune(session_id)
     if not s:
@@ -123,6 +124,7 @@ def _sesiune_valida(session_id: str, acum) -> dict:
     return s
 
 
+# Telefonul B intră și semnează. Verificăm semnătura lui înainte de orice altceva.
 def alatura(session_id: str, telefon_id_b: str, ts: str, sig_b: str, acum: float | None = None) -> dict:
     s = _sesiune_valida(session_id, acum)
     if s["stare"] != "astept":
@@ -147,6 +149,7 @@ def info_sesiune(session_id: str, acum: float | None = None) -> dict:
             "label_a": db.get_telefon(s["a"])["label"]}
 
 
+# A întreabă dacă a semnat B; dacă da, află ce trebuie să semneze și el.
 def stare_sesiune(session_id: str) -> dict:
     s = db.get_sesiune(session_id)
     if not s:
@@ -158,6 +161,7 @@ def stare_sesiune(session_id: str) -> dict:
     return r
 
 
+# A semnează și el. Abia acum, cu ambele semnături verificate, întâlnirea e acceptată.
 def confirma(session_id: str, sig_a: str, acum: float | None = None) -> dict:
     s = _sesiune_valida(session_id, acum)
     if s["stare"] != "semnat_b":
@@ -183,6 +187,7 @@ def unilateral(a: str, b: str, sig_a: str) -> None:
 
 # ---------- profilul afișat pe telefon ----------
 
+# Tot ce vede omul pe telefon: statusul, întâlnirile, provocarea, cererile de naș și Portofelul.
 def profil(telefon_id: str) -> dict:
     t = db.get_telefon(telefon_id)
     if not t:

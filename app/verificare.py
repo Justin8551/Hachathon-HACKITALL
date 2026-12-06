@@ -1,12 +1,7 @@
-"""„Dovedește că ești om” pentru un site, în locul CAPTCHA-ului (demo: site-ul fictiv Arena 2080, pe /site).
+# „Dovedește că ești om” pentru un site, în loc de CAPTCHA (demo: site-ul fictiv Arena 2080, pe /site).
+# Site-ul cere un cod, omul acceptă pe telefon, iar site-ul află doar statusul și un cod anonim.
+# Nu află numele, telefonul sau cine l-a garantat. Un om = un bilet, oricâte conturi ar avea.
 
-1. Site-ul cere o verificare: POST /api/verificare/cerere {site, scop} -> cod de 6 caractere (și QR spre /phone?verif=COD).
-2. Omul deschide cererea pe telefonul lui și vede EXACT ce află site-ul: statusul și un cod anonim pentru acest site.
-   Dacă e de acord, telefonul semnează cu cheia lui mesajul canonic {cod, raspuns, site}.
-3. Site-ul întreabă GET /api/verificare/{cod} și primește doar: stare, status (gri/partial/deplin/respins) și pseudonimul.
-   Pseudonimul = HMAC(secretul registrului, telefon + site): același om are același cod pe același site (un om = un bilet),
-   dar coduri diferite pe site-uri diferite (site-urile nu-l pot urmări între ele). Numele și martorii nu pleacă nicăieri.
-"""
 import hashlib
 import hmac
 import json
@@ -23,10 +18,12 @@ _cereri: dict = {}      # cod -> {site, scop, t, stare, status, pseudonim, telef
 _bilete: dict = {}      # (site, pseudonim) -> {t, telefon, site} (demo: un bilet pe om)
 
 
+# Eroare cu mesaj pe înțeles, pe care îl arătăm omului.
 class Eroare(Exception):
     pass
 
 
+# Secretul pentru codurile anonime. Îl creăm o singură dată și îl păstrăm.
 def _secret() -> bytes:
     s = db.get_meta("secret_verificare")
     if not s:
@@ -35,10 +32,12 @@ def _secret() -> bytes:
     return bytes.fromhex(s)
 
 
+# Codul anonim: același om pe același site primește mereu același cod, pe alt site altul.
 def pseudonim(telefon_id: str, site: str) -> str:
     return hmac.new(_secret(), f"{telefon_id}|{site}".encode(), hashlib.sha256).hexdigest()[:12]
 
 
+# Mesajul exact pe care îl semnează telefonul când răspunde unui site.
 def mesaj(cod: str, raspuns: str, site: str) -> bytes:
     return crypto.mesaj_canonic({"cod": cod, "raspuns": raspuns, "site": site})
 
@@ -59,6 +58,7 @@ def cerere(site: str, scop: str, acum: float | None = None, site_id: str = "") -
     return {"cod": cod, "expira_in": CERERE_SECUNDE}
 
 
+# Cererea trebuie să existe și să nu fi expirat (3 minute).
 def _cerere_valida(cod: str, acum: float) -> dict:
     c = _cereri.get((cod or "").strip().upper())
     if not c:
@@ -78,6 +78,7 @@ def vezi(cod: str, acum: float | None = None) -> dict:
                 "nu_afla": ["numele tău", "telefonul tău", "cine te-a garantat", "unde ai fost"]}
 
 
+# Omul acceptă sau refuză pe telefon, cu semnătura lui. Dacă acceptă, site-ul primește statusul de acum.
 def raspunde(cod: str, telefon_id: str, raspuns: str, sig: str, acum: float | None = None) -> dict:
     acum = time.time() if acum is None else acum
     cod = (cod or "").strip().upper()
@@ -186,6 +187,7 @@ def _cumpara(cod: str, acum: float | None = None) -> dict:
     return {"ok": True, "pseudonim": pseud, "status": r["status"]}
 
 
+# De ce nu putem vinde biletul, spus pe înțeles.
 def _motiv(status: str, motiv_atestare: str) -> str:
     if status == "respins":
         return "identitate respinsă de rețea"
@@ -215,6 +217,7 @@ def aprobari(telefon_id: str, n: int = 5) -> list:
     return sorted(pe_site.values(), key=lambda a: a["ora"], reverse=True)[:n]
 
 
+# Golim cererile și biletele site-ului demo, fără să atingem restul aplicației.
 def reseteaza() -> None:
     with _lacat:
         _cereri.clear()

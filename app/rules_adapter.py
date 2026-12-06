@@ -1,14 +1,7 @@
-"""Legătura dintre baza de date și motorul de reguli.
+# Puntea dintre baza de date și motorul de reguli al lui Tibi.
+# Strângem tot ce trebuie, îi dăm motorului, apoi salvăm ce a decis. Dacă motorul lui lipsește,
+# folosim motorul nostru provizoriu, ca aplicația să meargă oricum.
 
-Folosește motorul lui Tibi (app/rules/engine.py + model.py) dacă există, altfel motorul provizoriu.
-Contractul cu motorul lui Tibi (funcție pură, nu citește baza de date):
-  intrare  Stare(telefoane=[Telefon], intalniri=[Intalnire], liste_auz=[ListaAuz], radacini=set,
-                 sponsorizari=[Sponsorizare] (registrul complet), verificati_din={id: zi},
-                 fara_continuitate_zile={id: n}, grupuri_provocare_esuata=[set])
-  ieșire   Rezultat(status, cod, identitate_a, sponsorizari_noi, verificati_noi, fara_continuitate_zile)
-După fiecare apel salvăm: sponsorizari_noi (nu se mai returnează, decizia 1), verificati_noi (decizia 2),
-fara_continuitate_zile (înlocuiește contorul), plus statusul fiecărui telefon pentru /admin, /graf.json, /phone.
-"""
 import asyncio
 import json
 import threading
@@ -28,18 +21,23 @@ except ImportError:
     from app.rules_provizoriu import Stare, evaluate as _evaluate_provizoriu
     MOTOR = "provizoriu"
 
+    # Motorul provizoriu vrea tupluri simple, nu obiecte, așa că facem tupluri.
     def Telefon(id_, buletin):                 # motorul provizoriu lucrează cu tupluri
         return (id_, buletin)
 
+    # La fel pentru întâlniri.
     def Intalnire(a, b, zi, ora):
         return (a, b, zi, ora)
 
+    # La fel pentru listele de telefoane auzite.
     def ListaAuz(martor, zi, ora, telefoane):
         return (martor, zi, ora, telefoane)
 
+    # La fel pentru garanții.
     def Sponsorizare(martor, fin, zi):
         return (martor, fin, zi)
 
+    # Rulăm motorul provizoriu cu proba din .env.
     def _evaluate(stare, zi):
         return _evaluate_provizoriu(stare, zi, proba=config.proba_zile())
 
@@ -49,6 +47,7 @@ def _are_camp(nume: str) -> bool:
     return nume in getattr(Stare, "__dataclass_fields__", {})
 
 
+# Adunăm din baza de date tot ce are nevoie motorul, în formatul lui.
 def construieste_stare() -> "Stare":
     telefoane = db.toate_telefoanele()
     verif = db.toti_verificatii()

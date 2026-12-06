@@ -1,7 +1,6 @@
-"""Modul prezentare (/prezentare): cifrele sălii, mari, pentru proiector, plus ce se întâmplă acum, în propoziții.
+# Datele pentru /prezentare (proiectorul din sală): cifre, evenimente scrise pe înțeles
+# și linkul tunelului pentru QR, chiar dacă pagina e deschisă pe localhost.
 
-Totul vine din baza de date reală (aceleași date ca /admin); nimic simulat aici.
-"""
 import json
 import os
 import re
@@ -42,10 +41,12 @@ FRAZE = {
 CODURI_BOTI = ("HONEYPOT_FILLED", "TOO_FAST")
 
 
+# Punem numele oamenilor în locul id-urilor, ca textul să se citească de pe proiector.
 def _nume(etichete: dict, text: str) -> str:
     return _ID.sub(lambda m: etichete.get(m.group(0), m.group(0)), text or "")
 
 
+# Transformăm o linie din jurnal într-o propoziție pentru oameni.
 def _fraza(d: dict, etichete: dict):
     if d["cod"] not in FRAZE:
         return None
@@ -78,6 +79,7 @@ def evenimente(n: int = 8) -> list:
     return rez
 
 
+# Toate cifrele pentru proiector: oameni, verificați, provocări, agenți și ultimele evenimente.
 def date(acum: float | None = None) -> dict:
     acum = time.time() if acum is None else acum
     telefoane = db.toate_telefoanele()

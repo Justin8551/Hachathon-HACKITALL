@@ -1,30 +1,28 @@
-"""Garanția de naș, pentru un om nou FĂRĂ buletin (regula R10 cere de obicei 3 zile de întâlniri cu fiecare naș).
+# Garanția de naș, pentru cine n-are buletin. De obicei nașul trebuie să te fi întâlnit în 3 zile diferite;
+# aici poate spune „garantez de acum”. Răspunde pentru tine ca orice martor (buget și încredere).
 
-1. Omul nou se atinge cu cineva verificat (întâlnire semnată de amândoi, ca de obicei).
-2. Pe telefon îi cere acestuia garanția: POST /api/nas/cerere {fin, nas}.
-3. Nașul primește cererea pe telefon (în profil) și alege, semnând cu cheia lui:
-     „Garantez de acum” -> întâlnirea lor contează ca naș imediat (fără cele 3 zile);
-     „Să mai aștepte”   -> regula normală (3 zile diferite).
-   Nașul răspunde pentru el ca orice martor: îi consumă o garanție din buget și își pune încrederea în joc.
-"""
 import json
 
 from app import clock, crypto, db, graf
 
 
+# Eroare cu mesaj pe înțeles, pentru telefon.
 class Eroare(Exception):
     pass
 
 
+# Mesajul exact pe care îl semnează nașul când răspunde.
 def mesaj(cerere_id: int, nas: str, fin: str, raspuns: str) -> bytes:
     return crypto.mesaj_canonic({"cerere": str(cerere_id), "fin": fin, "nas": nas, "raspuns": raspuns})
 
 
+# Nașul trebuie să fie el însuși verificat.
 def _verificat(telefon_id: str) -> bool:
     t = db.get_telefon(telefon_id)
     return bool(t) and graf.status_telefon(t, db.toti_verificatii()) in ("partial", "deplin")
 
 
+# Garanția are sens doar dacă cei doi s-au văzut față în față măcar o dată.
 def _s_au_intalnit(a: str, b: str) -> bool:
     return any({i["a"], i["b"]} == {a, b} for i in db.toate_intalnirile())
 
@@ -46,6 +44,7 @@ def posibili(fin: str) -> list:
     return rez
 
 
+# Omul fără buletin cere garanția cuiva verificat pe care l-a întâlnit deja.
 def cere(fin: str, nas: str) -> dict:
     tf, tn = db.get_telefon(fin), db.get_telefon(nas)
     if not tf or not tn:
@@ -61,6 +60,7 @@ def cere(fin: str, nas: str) -> dict:
     return {"ok": True, "cerere": cid}
 
 
+# Cererile care așteaptă răspunsul nașului (îi apar pe telefon).
 def cereri_pentru(nas: str) -> list:
     rez = []
     for c in db.cereri_nas_pentru(nas):
@@ -69,6 +69,7 @@ def cereri_pentru(nas: str) -> list:
     return rez
 
 
+# Nașul răspunde: garantează de acum sau lasă regula de 3 zile. Răspunsul e semnat de el.
 def raspunde(cerere_id: int, nas: str, raspuns: str, sig: str) -> dict:
     c = db.cerere_nas(cerere_id)
     if not c or c["nas"] != nas:
