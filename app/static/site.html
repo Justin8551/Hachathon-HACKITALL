@@ -94,18 +94,12 @@
         anonim pentru acest site: nu numele tău și nici cine te-a garantat.</p>
     </div>
 
-    <div id="pas-rezultat" hidden>
-      <div class="rezultat" id="rezultat"></div>
-      <div class="ce-afla" id="ce-afla"></div>
-      <button class="sec" id="btn-din-nou">Ascunde rezultatul</button>
-    </div>
-
     <div id="pas-qr" hidden>
-      <div class="mic" style="margin-top:14px"><b id="urmatorul" hidden style="color:var(--text)">Următorul om: </b>scanează cu telefonul pe care ai „Cele trei chei”<br>sau tastează codul în aplicație, la „Un site îți cere acordul”:</div>
+      <div class="mic" style="margin-top:14px">Scanează cu telefonul pe care ai „Cele trei chei”<br>sau tastează codul în aplicație, la „Un site îți cere acordul”:</div>
       <div id="qr"></div>
       <div class="cod" id="cod">······</div>
       <div class="asteapta" id="asteapta">aștept acordul tău pe telefon…</div>
-      <div><button class="sec" id="btn-anuleaza">Anulează</button></div>
+      <div class="mic" style="margin-top:6px">Rezultatul îl vezi pe telefonul tău.</div>
     </div>
 
 </section>
@@ -129,7 +123,7 @@ document.addEventListener("keydown", (e) => {
 const STATUS_MINIM = "partial";      // la fel ca în app/verificare.py (STATUS_MINIM)
 const SITE = "Arena 2080", SITE_ID = "arena2080.example", SCOP = "cumpărarea unui bilet (un bilet de om)";
 const STATUS = { deplin: "încredere deplină", partial: "verificat, în probă", gri: "încă neverificat", respins: "respins de rețea" };
-let cod = null, sondaj = null, atestare = null;
+let cod = null, sondaj = null;
 
 async function api(cale, corp) {
   const r = await fetch(cale, corp ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corp) } : { cache: "no-store" });
@@ -140,7 +134,7 @@ async function api(cale, corp) {
 async function linkTelefon() {
   try { return (await api("/prezentare/link")).url; } catch (e) { return location.origin + "/phone"; }
 }
-function arata(pas) { for (const p of ["pas-start", "pas-qr", "pas-rezultat"]) $(p).hidden = p !== pas; }
+function arata(pas) { for (const p of ["pas-start", "pas-qr"]) $(p).hidden = p !== pas; }
 
 // QR-ul rămâne mereu pe ecran: după fiecare om (bilet sau refuz) apare singur un cod nou pentru următorul.
 let codNouLa = 0;
@@ -158,47 +152,27 @@ async function pornesteVerificare() {
   } catch (e) { alert(e.message); }
 }
 $("btn-verifica").onclick = pornesteVerificare;
-$("btn-anuleaza").onclick = () => { clearInterval(sondaj); arata("pas-start"); };
-$("btn-din-nou").onclick = () => { $("pas-rezultat").hidden = true; };
 // un cod expiră după 3 minute: dacă nimeni nu l-a folosit, îl schimbăm singuri înainte
 setInterval(() => { if (!$("pas-qr").hidden && Date.now() - codNouLa > 150000) pornesteVerificare(); }, 5000);
+pornesteVerificare();                         // QR-ul apare direct, fără niciun buton
 
 async function verificaRaspuns() {
   let r;
   try { r = await api("/api/verificare/" + cod); } catch (e) { return; }
   if (r.stare === "astept") return;
   clearInterval(sondaj);
-  if (r.stare === "refuzat") return final(false, "Ai refuzat verificarea", "Nu s-a trimis nimic site-ului. Fără acord, nu putem vinde biletul.", r);
-  if (r.stare === "expirat") return final(false, "Cererea a expirat", "Apasă din nou pe butonul de verificare.", r);
-  // atestarea semnată de registru (dacă e activă): site-ul nu ne crede pe cuvânt, verifică semnătura
-  atestare = null;
-  if (r.atestare) {
-    try { atestare = await api("/verifica", { atestare: r.atestare, site: SITE_ID, nonce: cod, status_minim: STATUS_MINIM }); }
-    catch (e) { atestare = { valid: false, motiv: e.message }; }
+  if (r.stare === "acceptat") {
+    // partea de server a site-ului decide biletul (verifică atestarea semnată); rezultatul pleacă pe telefonul omului
+    try { await api("/api/verificare/" + cod + "/bilet", {}); } catch (e) {}
   }
-  let b;
-  try { b = await api("/api/verificare/" + cod + "/bilet", {}); } catch (e) { b = { ok: false, motiv: e.message }; }
-  if (b.ok) final(true, "Bilet cumpărat ✓", `Ești om, verificat de alți oameni (${STATUS[r.status] || r.status}). Fără niciun CAPTCHA. Biletul a apărut pe telefonul tău, în Portofel.`, r);
-  else final(false, "Nu putem vinde biletul", motivFrumos(b.motiv), r);
-}
-function motivFrumos(m) {
-  if (/folosit/.test(m)) return "Codul a fost deja folosit. Fiecare verificare e de unică folosință: cere una nouă.";
-  if (/deja/.test(m)) return "Ai deja un bilet: îl vezi pe telefon, în Portofel. Același om are același cod anonim pe acest site, oricâte conturi sau tab-uri ar deschide.";
-  return m.charAt(0).toUpperCase() + m.slice(1) + ".";
-}
-function final(ok, titlu, text, r) {
-  $("rezultat").className = "rezultat " + (ok ? "ok" : "nu");
-  $("rezultat").innerHTML = `<h3>${titlu}</h3>${text}`;
-  $("ce-afla").innerHTML = r && r.stare === "acceptat"
-    ? `Ce a aflat site-ul: <code>status: ${r.status}</code> <code>cod anonim: ${r.pseudonim}</code>. Atât. Nu numele tău, nu telefonul, nu cine te-a garantat.`
-      + (atestare ? `<br><br>Atestare semnată de registru: ${atestare.valid
-          ? "<b style='color:var(--verde)'>verificată ✓</b> (semnătură validă, cheia publică din <code>/.well-known/esti-uman.json</code>)"
-          : "<b style='color:var(--rosu)'>nevalidă pentru acest bilet</b> (" + (atestare.motiv || "") + ")"}` : "")
-    : "Site-ul nu a aflat nimic despre tine.";
-  $("pas-rezultat").hidden = false;
-  $("pas-start").hidden = true;
-  $("urmatorul").hidden = false;
+  semnal(r.stare === "acceptat" ? "✓ rezultatul e pe telefonul tău · următorul" : r.stare === "refuzat" ? "refuzat pe telefon · următorul" : "cod expirat · cod nou");
   pornesteVerificare();                       // cod nou pentru următorul om; QR-ul nu dispare
+}
+function semnal(text) {
+  const el = $("asteapta");
+  el.textContent = text;
+  clearTimeout(semnal.t);
+  semnal.t = setTimeout(() => { el.textContent = "aștept acordul tău pe telefon…"; }, 3500);
 }
 </script>
 </body>

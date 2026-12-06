@@ -213,3 +213,20 @@ def cumpara_din_nou(tel):
     c = verificare.cerere("Arena 2080", "bilet")["cod"]
     raspunde(tel, c)
     return c
+
+
+def test_rezultatul_ajunge_pe_telefon():
+    ana = Telefon("Ana"); db.seteaza_status(ana.id, "deplin")
+    c = verificare.cerere("Arena 2080", "bilet")["cod"]
+    raspunde(ana, c)
+    assert verificare.rezultat_pentru_telefon(c)["gata"] is False      # site-ul n-a decis încă
+    verificare.cumpara_bilet(c)
+    r = verificare.rezultat_pentru_telefon(c)
+    assert r["gata"] and r["ok"] and r["status"] == "deplin" and r["site"] == "Arena 2080"
+    c2 = verificare.cerere("Arena 2080", "bilet")["cod"]
+    raspunde(ana, c2); verificare.cumpara_bilet(c2)
+    r2 = verificare.rezultat_pentru_telefon(c2)
+    assert r2["ok"] is False and "deja" in r2["motiv"]
+    c3 = verificare.cerere("Arena 2080", "bilet")["cod"]
+    raspunde(ana, c3, "nu")
+    assert verificare.rezultat_pentru_telefon(c3) == {"gata": True, "refuzat": True, "site": "Arena 2080"}

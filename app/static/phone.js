@@ -347,10 +347,12 @@ async function raspundeVerificare(raspuns) {
     const text = canonic({ cod: verifCurenta.cod, raspuns, site: verifCurenta.site });
     const sig = await semneaza(text);          // acordul e semnat cu cheia de pe telefon
     await api("/api/verificare/raspuns", { cod: verifCurenta.cod, telefon_id: telefonId, raspuns, sig });
-    mesajVerif(raspuns === "da" ? "Gata. Întoarce-te pe site." : "Ai refuzat. Site-ul nu a aflat nimic.", raspuns === "da" ? "ok" : "");
+    const codFolosit = verifCurenta.cod;
     verifCurenta = null;
     history.replaceState(null, "", location.pathname);
-    setTimeout(() => { $("verif").hidden = true; }, 4000);
+    if (raspuns === "nu") { mesajVerif("Ai refuzat. Site-ul nu a aflat nimic."); setTimeout(() => { $("verif").hidden = true; }, 4000); return; }
+    mesajVerif("Aștept răspunsul site-ului…");
+    arataRezultatSite(codFolosit);
   } catch (e) { mesajVerif(e.message, "err"); $("btn-verif-da").disabled = $("btn-verif-nu").disabled = false; }
 }
 
@@ -427,4 +429,36 @@ function afiseazaPortofel(lista) {
       <div style="font-size:22px">${a.bilet ? "🎟️" : "✓"}</div>
     </div>`).join("");
   if (nou && navigator.vibrate) navigator.vibrate([80, 40, 80]);
+}
+
+
+// Rezultatul de la site (bilet / refuz) apare aici, pe telefon; site-ul arată doar QR-ul pentru următorul om.
+async function arataRezultatSite(cod) {
+  let r = null;
+  for (let i = 0; i < 20; i++) {
+    await new Promise((ok) => setTimeout(ok, 800));
+    try { r = await api("/api/verificare/" + cod + "/rezultat"); } catch (e) { continue; }
+    if (r.gata) break;
+  }
+  const STATUS = { deplin: "încredere deplină", partial: "verificat, în probă", gri: "încă neverificat", respins: "respins de rețea" };
+  if (!r || !r.gata) { mesajVerif("Site-ul nu a răspuns. Verifică pe ecranul site-ului.", "err"); return; }
+  const ok = !!r.ok;
+  let titlu, text;
+  if (ok) { titlu = "🎟️ Bilet cumpărat ✓"; text = `Ești om, verificat de alți oameni (${STATUS[r.status] || r.status}). Fără niciun CAPTCHA. Biletul e în Portofel.`; }
+  else if (/deja/.test(r.motiv || "")) { titlu = "Ai deja un bilet"; text = "Îl găsești mai jos, în Portofel. Același om are același cod anonim pe acest site, oricâte conturi ar deschide."; }
+  else { titlu = "Nu putem vinde biletul"; text = (r.motiv || "").replace(/^./, (c) => c.toUpperCase()) + "."; }
+  const afla = r.status
+    ? `Ce a aflat ${esc(r.site)}: status <b>${esc(r.status)}</b>, cod anonim <code>${esc(String(r.pseudonim || "").slice(0, 14))}…</code>. Atât.`
+      + (r.atestare ? "<br>Atestare semnată de registru: <b class='ok'>verificată ✓</b>" : "")
+    : "";
+  $("verif-mesaj").className = "";
+  $("verif-mesaj").innerHTML = `
+    <div style="margin-top:12px;padding:14px;border-radius:12px;border:1px solid ${ok ? "#2f855a" : "#c53030"};background:${ok ? "#0f2118" : "#2a1212"}">
+      <div style="font-size:20px;font-weight:700">${titlu}</div>
+      <div style="margin-top:6px">${esc(text)}</div>
+      <div class="mic" style="margin-top:8px">${afla}</div>
+    </div>
+    <button class="sec" onclick="document.getElementById('verif').hidden = true">Închide</button>`;
+  if (navigator.vibrate) navigator.vibrate(ok ? [80, 40, 80] : [200]);
+  actualizeazaProfil();
 }

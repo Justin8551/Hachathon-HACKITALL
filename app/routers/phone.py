@@ -213,6 +213,11 @@ def api_verificare_cerere(c: CerereVerificare):
     return _ruleaza(lambda: verificare.cerere(c.site, c.scop, site_id=c.site_id))
 
 
+@router.get("/api/verificare/{cod}/rezultat")
+def api_verificare_rezultat_telefon(cod: str):
+    return _ruleaza(verificare.rezultat_pentru_telefon, cod)
+
+
 @router.get("/api/verificare/{cod}/info")
 def api_verificare_info(cod: str):
     return _ruleaza(verificare.vezi, cod)

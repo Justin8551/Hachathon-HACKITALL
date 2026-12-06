@@ -130,6 +130,30 @@ def rezultat(cod: str, acum: float | None = None) -> dict:
 
 
 def cumpara_bilet(cod: str, acum: float | None = None) -> dict:
+    """Ca _cumpara, dar păstrează rezultatul la cerere: omul îl vede pe telefon (site-ul arată doar QR-ul)."""
+    rez = _cumpara(cod, acum)
+    with _lacat:
+        c = _cereri.get((cod or "").strip().upper())
+        if c and "rezultat" not in c and rez.get("motiv") != "codul a fost deja folosit; cere o verificare nouă":
+            c["rezultat"] = {**rez, "atestare": bool(c.get("atestare")), "status": c.get("status"),
+                             "pseudonim": rez.get("pseudonim") or c.get("pseudonim")}
+    return rez
+
+
+def rezultat_pentru_telefon(cod: str) -> dict:
+    """Ce vede omul pe telefon după ce a acceptat: biletul sau motivul refuzului, plus ce a aflat site-ul."""
+    with _lacat:
+        c = _cereri.get((cod or "").strip().upper())
+        if not c:
+            raise Eroare("cod de verificare necunoscut")
+        if c["stare"] == "refuzat":
+            return {"gata": True, "refuzat": True, "site": c["site"]}
+        if "rezultat" not in c:
+            return {"gata": False, "site": c["site"]}
+        return {"gata": True, "site": c["site"], **c["rezultat"]}
+
+
+def _cumpara(cod: str, acum: float | None = None) -> dict:
     """Regula site-ului demo (partea de server a site-ului): bilet doar pentru oameni verificați, unul singur pe om.
     Cu atestare: verifică semnătura registrului și statusul minim, numără biletele pe „sub” din atestare.
     Codul cererii e de unică folosință (aceeași atestare nu poate fi prezentată de două ori)."""
