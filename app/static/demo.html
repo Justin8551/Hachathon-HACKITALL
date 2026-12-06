@@ -154,6 +154,13 @@
   #legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px;
     background: rgba(11,15,20,.85); border-radius: 10px; font-size: 13px; color: #c9d2dc; }
   #legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  #legend [data-st] { cursor: pointer; padding: 2px 8px; border-radius: 999px; transition: background .15s, opacity .15s; }
+  #legend [data-st]:hover { background: rgba(255,255,255,.08); }
+  #legend.filtru [data-st] { opacity: .4; }
+  #legend.filtru [data-st].on { opacity: 1; background: rgba(255,255,255,.12); }
+  #nodeInfo { position: absolute; right: 12px; top: 10px; max-width: 320px; padding: 10px 14px; border-radius: 10px;
+    background: rgba(11,15,20,.92); border: 1px solid var(--line2); font-size: 14px; line-height: 1.45; color: #e8edf3; }
+  #nodeInfo b { font-size: 15px; }
   #legend .dash::before { width: 20px; height: 0; border-radius: 0; border-top: 3px dashed var(--respins); background: none; vertical-align: 3px; }
   #right { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   #counter { padding: 16px; border-radius: 14px; background: linear-gradient(160deg, #1b2a24, var(--card)); border: 1px solid #2c4a3c; }
@@ -259,12 +266,13 @@
           <div id="net"></div>
           <div class="boxTitle">ORAȘUL · SIMULAT</div>
           <div id="legend">
-            <span style="--c: var(--gri)">neidentificat</span>
-            <span style="--c: var(--partial)">verificat</span>
-            <span style="--c: var(--deplin)">verificat complet</span>
-            <span style="--c: var(--respins)">respins</span>
+            <span style="--c: var(--gri)" data-st="gri">neidentificat</span>
+            <span style="--c: var(--partial)" data-st="partial">verificat</span>
+            <span style="--c: var(--deplin)" data-st="deplin">verificat complet</span>
+            <span style="--c: var(--respins)" data-st="respins">respins</span>
             <span class="dash">întâlnire respinsă</span>
           </div>
+          <div id="nodeInfo" hidden></div>
         </div>
       </div>
       <button id="splitter" aria-label="Bara dintre graf și jurnal: trage stânga-dreapta ca să mărești graful" title="Trage stânga-dreapta · dublu clic = mărimea inițială"></button>
@@ -459,10 +467,15 @@
 
   let simNodes = {};        // id -> nod din replay (zi curenta)
   let activeGroup = null;
+  let activeStatus = null;  // culoarea aleasă în legendă (gri / partial / deplin / respins)
+  const NUME_ST = { gri: "neidentificat", partial: "verificat", deplin: "verificat complet", respins: "respins" };
+  const NUME_ATAC = { A_: "boți", D_: "boți (complici)", E_: "boți cu buletine clonate", F_: "boți cu buletine furate",
+    U_: "boți (semnătură unilaterală)", K_: "cărăuși", L_: "cărăuși", P_: "martori plătiți", Q_: "martori plătiți",
+    S_: "schimb de telefoane", T_: "două vieți" };
 
   function simStyle(n) {
-    const dim = activeGroup && !inGroup(n.atac, activeGroup);
-    const hit = activeGroup && inGroup(n.atac, activeGroup);
+    const dim = (activeGroup && !inGroup(n.atac, activeGroup)) || (activeStatus && n.status !== activeStatus);
+    const hit = (activeGroup && inGroup(n.atac, activeGroup)) || (activeStatus && n.status === activeStatus && !activeGroup);
     const c = COLORS[n.status] || COLORS.gri;
     return { id: n.id, size: hit ? 18 : 9, color: { background: dim ? hexA(c, 0.18) : c, border: dim ? hexA(c, 0.18) : c },
              title: n.atac ? `${n.atac} · ${n.status}` : n.status };
@@ -625,10 +638,21 @@
       bodies = names.reduce((s, a) => s + (BODIES[a] ?? 0), 0);
       phones = ns.length;
     }
+    if (!activeGroup) {
+      // toate atacurile: cifra mare = cu câte identități au depășit atacatorii numărul de oameni reali folosiți
+      const peste = d.metrici.identitati_peste_corpuri ?? Math.max(0, ident - bodies);
+      title.textContent = "Toate atacurile · identități false peste oamenii reali folosiți";
+      big.innerHTML = `${peste} <small>în tot orașul, în ${maxDay} zile</small>`;
+      big.className = "ok";
+      document.getElementById("counter").classList.remove("badc");
+      sub.textContent = `Atacatorii au folosit ${bodies} de oameni reali și ${phones} de telefoane false. ` +
+        "Un bot fără om nu obține nimic. Apasă Boți, Cărăuși sau Martori plătiți ca să vezi fiecare atac.";
+      return;
+    }
     big.innerHTML = `${ident} <small>/ ${bodies}</small>`;
     big.className = ident > bodies ? "bad" : "ok";
     document.getElementById("counter").classList.toggle("badc", ident > bodies);
-    sub.textContent = activeGroup ? EXPLICA[activeGroup] : "Toate atacurile la un loc. Apasă Boți, Cărăuși sau Martori plătiți ca să vezi fiecare atac.";
+    sub.textContent = EXPLICA[activeGroup];
   }
 
   // ---------- derularea (butonul mic de langa roata) ----------
@@ -646,6 +670,34 @@
     const tick = () => { z += 1; showDay(z); if (z >= maxDay) stop(); };
     tick();
     timer = setInterval(tick, step);
+  });
+
+  // click pe o culoare din legendă: rămân aprinse doar telefoanele cu acel status (încă un click = toate)
+  const legendBox = document.getElementById("legend");
+  legendBox.querySelectorAll("[data-st]").forEach(el => el.addEventListener("click", () => {
+    if (SALA) return;
+    activeStatus = activeStatus === el.dataset.st ? null : el.dataset.st;
+    legendBox.classList.toggle("filtru", !!activeStatus);
+    legendBox.querySelectorAll("[data-st]").forEach(x => x.classList.toggle("on", x.dataset.st === activeStatus));
+    nodes.update(Object.values(simNodes).map(simStyle));
+    const n = Object.values(simNodes).filter(x => x.status === activeStatus).length;
+    const info = document.getElementById("nodeInfo");
+    info.hidden = !activeStatus;
+    if (activeStatus) info.innerHTML = `<b>${n}</b> telefoane ${NUME_ST[activeStatus]} în ziua ${curDay}`;
+  }));
+  // click pe un telefon din graf: ce e el și de ce are culoarea asta
+  net.on("click", p => {
+    if (SALA) return;
+    const info = document.getElementById("nodeInfo");
+    const n = simNodes[p.nodes[0]];
+    if (!n) { info.hidden = !activeStatus; return; }
+    const pref = n.atac ? Object.keys(NUME_ATAC).find(k => n.atac.startsWith(k)) : null;
+    const cine = n.atac ? `atacator: <b>${pref ? NUME_ATAC[pref] : n.atac}</b>` : "<b>om real, cinstit</b>";
+    const st = NUME_ST[n.status] || n.status;
+    const dece = { respins: "oprit de reguli: n-a obținut identitate", gri: "n-are încă 2 martori verificați",
+                   partial: "confirmat de 2 martori, în probă", deplin: "a trecut și proba" }[n.status] || "";
+    info.innerHTML = `${cine}<br>status: <b>${st}</b><br><span style="color:var(--muted)">${dece}</span>`;
+    info.hidden = false;
   });
 
   document.querySelectorAll(".atk").forEach(b => b.addEventListener("click", () => {
