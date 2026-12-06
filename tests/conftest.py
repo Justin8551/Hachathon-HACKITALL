@@ -5,6 +5,8 @@ import pytest
 
 # Testele verifică regulile complete: modul demo din .env nu se aplică aici.
 os.environ["MOD_DEMO"] = "0"
+os.environ["PROBA"] = "14"
+os.environ["PROBA_ZILE"] = "14"
 os.environ["RADACINI_SCUTITE_SPONSOR"] = "0"
 
 
