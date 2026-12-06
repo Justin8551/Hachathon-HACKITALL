@@ -1,6 +1,6 @@
 """/admin (pagina), /admin/decizii.json, /graf.json și acțiunile adminului (protejate cu ADMIN_TOKEN)."""
 from fastapi import APIRouter, Header, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app import ciocnire, clock, config, db, delegare, graf, provocare, rules_adapter
@@ -143,3 +143,11 @@ def prezentare_link(request: Request):
     proto = request.headers.get("x-forwarded-proto", request.url.scheme)
     prezentare.tine_minte_gazda(gazda, proto)
     return prezentare.link_public(gazda, proto)
+
+
+
+@router.get("/demo/sala")
+def sala_spre_prezentare():
+    """Butonul „Sala · live” și tasta S din /demo (Aylin) duc aici; vederea sălii pentru proiector e /prezentare.
+    Routerul admin e inclus în main.py înaintea celui de demo, deci această rută are prioritate."""
+    return RedirectResponse("/prezentare", status_code=307)
