@@ -160,6 +160,7 @@
 
 <div id="butoane-jos">
   <a id="spre-oras" href="/demo">← Orașul simulat (O)</a>
+  <a href="/site">Site fără CAPTCHA (C)</a>
   <button id="ecran-complet">ecran complet (F)</button>
 </div>
 <div id="stare"></div>
@@ -198,6 +199,7 @@ $("ecran-complet").onclick = ecranComplet;
 document.addEventListener("keydown", (e) => {
   if (e.key === "o" || e.key === "O") location.href = "/demo";      // înapoi la orașul simulat
   if (e.key === "f" || e.key === "F") ecranComplet();
+  if (e.key === "c" || e.key === "C") location.href = "/site";       // site-ul demo fără CAPTCHA
 });
 
 // ---------- graful sălii: simulare de forțe, fără biblioteci (merge lejer până la ~200 de telefoane) ----------
