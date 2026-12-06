@@ -639,14 +639,12 @@
       phones = ns.length;
     }
     if (!activeGroup) {
-      // toate atacurile: cifra mare = cu câte identități au depășit atacatorii numărul de oameni reali folosiți
-      const peste = d.metrici.identitati_peste_corpuri ?? Math.max(0, ident - bodies);
-      title.textContent = "Toate atacurile · identități false peste oamenii reali folosiți";
-      big.innerHTML = `${peste} <small>în tot orașul, în ${maxDay} zile</small>`;
-      big.className = "ok";
-      document.getElementById("counter").classList.remove("badc");
-      sub.textContent = `Atacatorii au folosit ${bodies} de oameni reali și ${phones} de telefoane false. ` +
-        "Un bot fără om nu obține nimic. Apasă Boți, Cărăuși sau Martori plătiți ca să vezi fiecare atac.";
+      title.textContent = "Toate atacurile · identități obținute / oameni reali folosiți";
+      big.innerHTML = `${ident} <small>/ ${bodies}</small>`;
+      big.className = ident > bodies ? "bad" : "ok";
+      document.getElementById("counter").classList.toggle("badc", ident > bodies);
+      sub.textContent = `${bodies} de oameni reali și ${phones} de telefoane false au obținut doar ${ident} identități: ` +
+        "mai puține decât oamenii folosiți. Un bot fără om nu obține nimic.";
       return;
     }
     big.innerHTML = `${ident} <small>/ ${bodies}</small>`;

@@ -84,7 +84,7 @@ async function incarca() {
       <tr><td><input type="checkbox" ${bifate.has(t.id) ? "checked" : ""} onchange="bifeaza('${esc(t.id)}', this.checked)"></td>
       <td>${esc(t.label)}</td><td class="mono">${esc(t.id)}</td>
       <td><span class="pill ${esc(t.status)}">${t.radacina ? "verificat complet (gov)" : esc(NUME_STATUS[t.status] || t.status)}</span></td>
-      <td>${t.buletin ? "da" : "nu (naș)"}</td><td>${t.intalniri}</td>
+      <td>${t.buletin ? "da" : "trebuie naș (fără CEI)"}</td><td>${t.intalniri}</td>
       <td><button class="sec" onclick="actiune('/admin/radacina', {telefon_id: '${esc(t.id)}', radacina: ${!t.radacina}})">
         ${t.radacina ? "scoate gov" : "fă gov"}</button></td></tr>`).join("");
     document.getElementById("decizii").innerHTML = dec.map((d) => {
