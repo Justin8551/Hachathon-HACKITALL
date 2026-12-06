@@ -50,6 +50,16 @@
     </p>
   </div>
 
+  <div id="verif" class="card" hidden style="border-color:#6b5bd6;background:#17132e">
+    <div style="font-size:20px;font-weight:600">🔑 <span id="verif-site"></span> vrea să verifice că ești om</div>
+    <div class="mic" id="verif-scop" style="margin:4px 0 10px"></div>
+    <div style="font-size:15px">Află doar: <span id="verif-afla"></span></div>
+    <div class="mic" style="margin-top:4px">Nu află: <span id="verif-nu"></span></div>
+    <button id="btn-verif-da" style="margin-top:12px">Sunt de acord</button>
+    <button id="btn-verif-nu" class="sec">Refuz</button>
+    <div id="verif-mesaj"></div>
+  </div>
+
   <div id="provocare" class="card" hidden style="border-color:#c53030;background:#2a1212;text-align:center">
     <div style="font-size:20px;font-weight:600">Provocare simultană!</div>
     <div>Atinge-te cu un martor verificat în <b id="provocare-sec">60</b> s.</div>
@@ -84,6 +94,14 @@
     <details style="margin-top:8px"><summary class="mic">Nu se scanează? Tastează codul de sub QR</summary>
       <input id="qr-text" type="text" placeholder="ex. K7MP3QXA" maxlength="8" autocapitalize="characters" autocomplete="off">
       <button id="btn-qr-text" class="sec">Trimite codul</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <details><summary>Un site îți cere acordul (în loc de CAPTCHA)</summary>
+      <p class="mic">Tastează codul afișat pe site.</p>
+      <input id="verif-cod" type="text" placeholder="ex. K7MP3Q" maxlength="6" autocapitalize="characters" autocomplete="off">
+      <button id="btn-verif-cod" class="sec">Vezi cererea</button>
     </details>
   </div>
 

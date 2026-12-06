@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena 2080 · bilete (site demo)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root { --fundal: #f6f3ee; --text: #1b1b1f; --stins: #6b6b75; --accent: #e4572e; --card: #ffffff; --linie: #e7e2da;
+          --verde: #2f855a; --galben: #b7791f; --rosu: #c53030; --cheie: #3b2f8f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fundal); color: var(--text); }
+  .demo { background: #1b1b1f; color: #f6f3ee; font-size: 13px; text-align: center; padding: 6px; letter-spacing: 0.03em; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 5vw; border-bottom: 1px solid var(--linie); background: var(--card); }
+  .logo { font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  nav { color: var(--stins); font-size: 15px; display: flex; gap: 24px; }
+  main { max-width: 1100px; margin: 34px auto; padding: 0 5vw; display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; }
+  .afis { background: linear-gradient(140deg, #2a1b5e 0%, #e4572e 100%); color: white; border-radius: 18px; padding: 34px; min-height: 380px;
+          display: flex; flex-direction: column; justify-content: flex-end; position: relative; overflow: hidden; }
+  .afis::before { content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%; right: -90px; top: -110px;
+                  background: radial-gradient(circle, rgba(255,255,255,0.35), transparent 65%); }
+  .afis .data { font-size: 15px; opacity: 0.9; letter-spacing: 0.08em; text-transform: uppercase; }
+  .afis h1 { font-size: 44px; line-height: 1.05; margin: 10px 0 8px; letter-spacing: -0.02em; }
+  .afis p { margin: 0; opacity: 0.92; font-size: 17px; }
+  .card { background: var(--card); border: 1px solid var(--linie); border-radius: 18px; padding: 26px; }
+  .pret { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .pret b { font-size: 30px; }
+  .ramase { color: var(--accent); font-weight: 700; font-size: 15px; }
+  .boti { background: #fff4ef; border: 1px solid #f6c9b8; border-radius: 12px; padding: 12px 14px; color: #7a2e16; font-size: 14px; margin: 16px 0; line-height: 1.45; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; }
+  .cheie-btn { width: 100%; background: var(--cheie); color: white; padding: 16px; font-size: 17px; font-weight: 700;
+               display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .cheie-btn:hover { filter: brightness(1.12); }
+  .cheie-btn .ico { font-size: 20px; }
+  .mic { color: var(--stins); font-size: 13px; line-height: 1.45; }
+  #pas-qr { text-align: center; }
+  #qr { display: inline-block; padding: 10px; background: white; border: 1px solid var(--linie); border-radius: 12px; margin: 10px 0; line-height: 0; }
+  .cod { font-family: ui-monospace, monospace; font-size: 34px; font-weight: 800; letter-spacing: 6px; }
+  .asteapta { display: inline-flex; align-items: center; gap: 8px; color: var(--stins); margin-top: 8px; }
+  .asteapta::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--cheie); animation: puls 1s infinite; }
+  @keyframes puls { 50% { opacity: 0.2; } }
+  .rezultat { border-radius: 12px; padding: 16px; margin-top: 4px; font-size: 16px; line-height: 1.45; }
+  .rezultat.ok { background: #eaf6ef; border: 1px solid #b6dfc6; }
+  .rezultat.nu { background: #fdecec; border: 1px solid #f2b8b8; }
+  .rezultat h3 { margin: 0 0 6px; font-size: 20px; }
+  .ce-afla { margin-top: 14px; border-top: 1px dashed var(--linie); padding-top: 12px; font-size: 13px; color: var(--stins); }
+  .ce-afla code { background: #f1eee8; padding: 2px 6px; border-radius: 6px; color: var(--text); }
+  .sec { background: #efebe4; color: var(--text); padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+  footer { text-align: center; color: var(--stins); font-size: 13px; margin: 30px 0; }
+  [hidden] { display: none !important; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } .afis h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<div class="demo">SITE DEMO, FICTIV · arată cum un site folosește „Cele trei chei” în locul unui CAPTCHA</div>
+<header>
+  <div class="logo">Arena<span>2080</span></div>
+  <nav><span>Concerte</span><span>Sport</span><span>Teatru</span><span>Contul meu</span></nav>
+</header>
+
+<main>
+  <section class="afis">
+    <div class="data">31 decembrie 2080 · Arena 2080</div>
+    <h1>Revelion în oraș:<br>concertul anului</h1>
+    <p>Locuri limitate. Un bilet de persoană.</p>
+  </section>
+
+  <section class="card">
+    <div class="pret"><b>240 lei</b><span class="ramase" id="ramase">Ultimele bilete</span></div>
+    <div class="mic">Intrare generală · un bilet pe om</div>
+
+    <div class="boti">
+      În 2080 un bot rezolvă orice CAPTCHA în sub o secundă. La lansarea trecută, boții au cumpărat toate biletele
+      în 2 secunde și le-au revândut de 10 ori mai scump. De aceea nu te mai întrebăm de semafoare.
+    </div>
+
+    <div id="pas-start">
+      <button class="cheie-btn" id="btn-verifica"><span class="ico">🔑</span> Dovedește că ești om · Cele trei chei</button>
+      <p class="mic" style="margin-top:10px">Confirmi pe telefonul tău. Site-ul află doar dacă ești un om verificat și un cod
+        anonim pentru acest site: nu numele tău și nici cine te-a garantat.</p>
+    </div>
+
+    <div id="pas-qr" hidden>
+      <div class="mic">Scanează cu telefonul pe care ai „Cele trei chei”<br>sau tastează codul în aplicație, la „Un site îți cere acordul”:</div>
+      <div id="qr"></div>
+      <div class="cod" id="cod">······</div>
+      <div class="asteapta" id="asteapta">aștept acordul tău pe telefon…</div>
+      <div><button class="sec" id="btn-anuleaza">Anulează</button></div>
+    </div>
+
+    <div id="pas-rezultat" hidden>
+      <div class="rezultat" id="rezultat"></div>
+      <div class="ce-afla" id="ce-afla"></div>
+      <button class="sec" id="btn-din-nou">Încearcă din nou</button>
+    </div>
+  </section>
+</main>
+
+<footer>Arena 2080 e un site fictiv, făcut pentru demonstrație. Verificarea folosește serverul „Cele trei chei” din sală.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STATUS_MINIM = "partial";      // la fel ca în app/verificare.py (STATUS_MINIM)
+const SITE = "Arena 2080", SITE_ID = "arena2080.example", SCOP = "cumpărarea unui bilet (un bilet de om)";
+const STATUS = { deplin: "încredere deplină", partial: "verificat, în probă", gri: "încă neverificat", respins: "respins de rețea" };
+let cod = null, sondaj = null, atestare = null;
+
+async function api(cale, corp) {
+  const r = await fetch(cale, corp ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corp) } : { cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || ("eroare " + r.status));
+  return j;
+}
+async function linkTelefon() {
+  try { return (await api("/prezentare/link")).url; } catch (e) { return location.origin + "/phone"; }
+}
+function arata(pas) { for (const p of ["pas-start", "pas-qr", "pas-rezultat"]) $(p).hidden = p !== pas; }
+
+$("btn-verifica").onclick = async () => {
+  try {
+    const c = await api("/api/verificare/cerere", { site: SITE, scop: SCOP, site_id: SITE_ID });
+    cod = c.cod;
+    $("cod").textContent = cod;
+    $("qr").innerHTML = "";
+    const url = (await linkTelefon()) + "?verif=" + cod;
+    try { new QRCode($("qr"), { text: url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { $("qr").hidden = true; }
+    arata("pas-qr");
+    clearInterval(sondaj);
+    sondaj = setInterval(verificaRaspuns, 1200);
+  } catch (e) { alert(e.message); }
+};
+$("btn-anuleaza").onclick = () => { clearInterval(sondaj); arata("pas-start"); };
+$("btn-din-nou").onclick = () => { clearInterval(sondaj); arata("pas-start"); };
+
+async function verificaRaspuns() {
+  let r;
+  try { r = await api("/api/verificare/" + cod); } catch (e) { return; }
+  if (r.stare === "astept") return;
+  clearInterval(sondaj);
+  if (r.stare === "refuzat") return final(false, "Ai refuzat verificarea", "Nu s-a trimis nimic site-ului. Fără acord, nu putem vinde biletul.", r);
+  if (r.stare === "expirat") return final(false, "Cererea a expirat", "Apasă din nou pe butonul de verificare.", r);
+  // atestarea semnată de registru (dacă e activă): site-ul nu ne crede pe cuvânt, verifică semnătura
+  atestare = null;
+  if (r.atestare) {
+    try { atestare = await api("/verifica", { atestare: r.atestare, site: SITE_ID, nonce: cod, status_minim: STATUS_MINIM }); }
+    catch (e) { atestare = { valid: false, motiv: e.message }; }
+  }
+  let b;
+  try { b = await api("/api/verificare/" + cod + "/bilet", {}); } catch (e) { b = { ok: false, motiv: e.message }; }
+  if (b.ok) final(true, "Bilet cumpărat ✓", `Ești om, verificat de alți oameni (${STATUS[r.status] || r.status}). Fără niciun CAPTCHA.`, r);
+  else final(false, "Nu putem vinde biletul", motivFrumos(b.motiv), r);
+}
+function motivFrumos(m) {
+  if (/folosit/.test(m)) return "Codul a fost deja folosit. Fiecare verificare e de unică folosință: cere una nouă.";
+  if (/deja/.test(m)) return "Ai deja un bilet. Același om are același cod anonim pe acest site, oricâte conturi sau tab-uri ar deschide.";
+  return m.charAt(0).toUpperCase() + m.slice(1) + ".";
+}
+function final(ok, titlu, text, r) {
+  $("rezultat").className = "rezultat " + (ok ? "ok" : "nu");
+  $("rezultat").innerHTML = `<h3>${titlu}</h3>${text}`;
+  $("ce-afla").innerHTML = r && r.stare === "acceptat"
+    ? `Ce a aflat site-ul: <code>status: ${r.status}</code> <code>cod anonim: ${r.pseudonim}</code>. Atât. Nu numele tău, nu telefonul, nu cine te-a garantat.`
+      + (atestare ? `<br><br>Atestare semnată de registru: ${atestare.valid
+          ? "<b style='color:var(--verde)'>verificată ✓</b> (semnătură validă, cheia publică din <code>/.well-known/esti-uman.json</code>)"
+          : "<b style='color:var(--rosu)'>nevalidă pentru acest bilet</b> (" + (atestare.motiv || "") + ")"}` : "")
+    : "Site-ul nu a aflat nimic despre tine.";
+  arata("pas-rezultat");
+}
+</script>
+</body>
+</html>

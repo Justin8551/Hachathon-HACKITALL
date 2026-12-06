@@ -101,6 +101,8 @@ async function sincronizeazaCeasul() {
 
 function ecranPrincipal() {
   $("ecran-principal").hidden = false;
+  const codSite = new URLSearchParams(location.search).get("verif");   // venit din QR-ul unui site
+  if (codSite) deschideVerificare(codSite);
   sincronizeazaCeasul();
   setInterval(sincronizeazaCeasul, 60000);
   actualizeazaProfil();
@@ -313,3 +315,42 @@ $("btn-agent-semneaza").onclick = async () => {
     $("agent-cerere").hidden = true; cerereAgent = null;
   } catch (e) { mesajAgent(e.message, "err"); }
 };
+
+
+// ---------- Un site îți cere acordul: „dovedește că ești om”, în locul CAPTCHA-ului ----------
+let verifCurenta = null;
+function mesajVerif(t, tip) { $("verif-mesaj").textContent = t; $("verif-mesaj").className = tip || ""; }
+
+async function deschideVerificare(cod) {
+  try {
+    const v = await api("/api/verificare/" + encodeURIComponent(cod.trim().toUpperCase()) + "/info");
+    if (v.stare !== "astept") throw new Error("cererea a primit deja un răspuns");
+    verifCurenta = v;
+    $("verif-site").textContent = v.site;
+    $("verif-scop").textContent = v.scop ? "Pentru: " + v.scop : "";
+    $("verif-afla").textContent = v.afla.join(" și ");
+    $("verif-nu").textContent = v.nu_afla.join(", ");
+    $("btn-verif-da").disabled = $("btn-verif-nu").disabled = false;
+    mesajVerif("");
+    $("verif").hidden = false;
+    $("verif").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (e) { alert(e.message); }
+}
+
+async function raspundeVerificare(raspuns) {
+  if (!verifCurenta) return;
+  try {
+    $("btn-verif-da").disabled = $("btn-verif-nu").disabled = true;
+    const text = canonic({ cod: verifCurenta.cod, raspuns, site: verifCurenta.site });
+    const sig = await semneaza(text);          // acordul e semnat cu cheia de pe telefon
+    await api("/api/verificare/raspuns", { cod: verifCurenta.cod, telefon_id: telefonId, raspuns, sig });
+    mesajVerif(raspuns === "da" ? "Gata. Întoarce-te pe site." : "Ai refuzat. Site-ul nu a aflat nimic.", raspuns === "da" ? "ok" : "");
+    verifCurenta = null;
+    history.replaceState(null, "", location.pathname);
+    setTimeout(() => { $("verif").hidden = true; }, 4000);
+  } catch (e) { mesajVerif(e.message, "err"); $("btn-verif-da").disabled = $("btn-verif-nu").disabled = false; }
+}
+
+$("btn-verif-da").onclick = () => raspundeVerificare("da");
+$("btn-verif-nu").onclick = () => raspundeVerificare("nu");
+$("btn-verif-cod").onclick = () => deschideVerificare($("verif-cod").value);

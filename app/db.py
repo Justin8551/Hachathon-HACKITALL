@@ -319,6 +319,16 @@ def marcheaza_verificat_din(identitate: str, zi: int) -> None:
                     (identitate, zi))
 
 
+def seteaza_identitati(identitate_a: dict) -> None:
+    """telefon -> identitatea din motor (reprezentantul grupului, la telefoane contopite)."""
+    set_meta("identitate_a", json.dumps(identitate_a, sort_keys=True))
+
+
+def identitate(telefon_id: str) -> str:
+    v = get_meta("identitate_a")
+    return (json.loads(v).get(telefon_id) if v else None) or telefon_id
+
+
 def sterge_verificati_din(identitati: list) -> None:
     """Provocare picată: grupul pierde statutul câștigat (decizia 2 nu se mai aplică) și îl recâștigă prin martori.
     Rândul rămâne (statusul curent se rescrie la recalculare), doar ziua verificării se șterge (din_zi = -1)."""

@@ -80,6 +80,8 @@ def reset_complet(x_admin_token: str | None = Header(default=None)):
     db.sterge_tot()
     ciocnire.reseteaza()
     delegare.reseteaza()
+    from app import verificare
+    verificare.reseteaza()
     clock.reseteaza_ceasul()
     db.log_decizie("RESET_COMPLET", "admin", "toate datele șterse; ziua 0 începe acum", 0)
     return {"ok": True}

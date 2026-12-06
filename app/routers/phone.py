@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app import ciocnire, delegare, intalniri, provocare, rules_adapter
+from app import ciocnire, delegare, intalniri, provocare, rules_adapter, verificare
 
 router = APIRouter()
 
@@ -64,6 +64,19 @@ class ActiuneAgent(BaseModel):
     sig: str
 
 
+class CerereVerificare(BaseModel):
+    site: str
+    scop: str = ""
+    site_id: str = ""      # domeniul site-ului, pentru atestarea semnată
+
+
+class RaspunsVerificare(BaseModel):
+    cod: str
+    telefon_id: str
+    raspuns: str        # "da" sau "nu"
+    sig: str            # semnătura telefonului pe {cod, raspuns, site}
+
+
 class Unilateral(BaseModel):
     a: str
     b: str
@@ -73,7 +86,7 @@ class Unilateral(BaseModel):
 def _ruleaza(f, *args):
     try:
         return f(*args)
-    except (intalniri.Eroare, delegare.Eroare, ValueError) as e:
+    except (intalniri.Eroare, delegare.Eroare, verificare.Eroare, ValueError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -173,3 +186,36 @@ def api_actiune_agent(c: ActiuneAgent):
         return delegare.actiune(c.agent, c.actiune, c.ts, c.sig)
     except delegare.Eroare as e:
         raise HTTPException(status_code=403, detail=str(e))
+
+
+
+# ---------- „Dovedește că ești om” pentru un site (în locul CAPTCHA-ului); site-ul demo e pe /site ----------
+
+@router.get("/site")
+def pagina_site():
+    return FileResponse("app/static/site.html")
+
+
+@router.post("/api/verificare/cerere")
+def api_verificare_cerere(c: CerereVerificare):
+    return _ruleaza(lambda: verificare.cerere(c.site, c.scop, site_id=c.site_id))
+
+
+@router.get("/api/verificare/{cod}/info")
+def api_verificare_info(cod: str):
+    return _ruleaza(verificare.vezi, cod)
+
+
+@router.post("/api/verificare/raspuns")
+def api_verificare_raspuns(c: RaspunsVerificare):
+    return _ruleaza(verificare.raspunde, c.cod, c.telefon_id, c.raspuns, c.sig)
+
+
+@router.get("/api/verificare/{cod}")
+def api_verificare_rezultat(cod: str):
+    return _ruleaza(verificare.rezultat, cod)
+
+
+@router.post("/api/verificare/{cod}/bilet")
+def api_verificare_bilet(cod: str):
+    return _ruleaza(verificare.cumpara_bilet, cod)

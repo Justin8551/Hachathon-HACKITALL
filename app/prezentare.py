@@ -32,6 +32,9 @@ FRAZE = {
     "DELEGARE_SEMNATA": ("info", "{X} răspunde acum pentru un agent AI"),
     "DELEGARE_ACCEPTATA": ("bun", "Agent AI: {D}"),
     "DELEGARE_INVALIDA": ("rau", "Agent AI oprit: {D}"),
+    "VERIFICARE_SITE_ACCEPTATA": ("bun", "{X} a dovedit că e om pe {SITE}, fără CAPTCHA"),
+    "VERIFICARE_SITE_REFUZATA": ("info", "{X} a refuzat verificarea cerută de {SITE}"),
+    "BILET_VANDUT": ("bun", "{SITE}: un bilet pentru un om verificat (un om = un bilet)"),
 }
 CODURI_BOTI = ("HONEYPOT_FILLED", "TOO_FAST")
 
@@ -50,6 +53,7 @@ def _fraza(d: dict, etichete: dict):
     detalii = _nume(etichete, d.get("detalii") or "")
     detalii = re.sub(r"[„”\"]", "", detalii)
     text = (sablon.replace("{X}", _nume(etichete, d.get("subiect") or ""))
+            .replace("{SITE}", (d.get("detalii") or "").split(":")[0])
             .replace("{PERECHE}", pereche).replace("{GRUP}", grup).replace("{D}", detalii))
     return {"tip": tip, "text": text, "ora": (d.get("ts") or "")[11:19]}
 

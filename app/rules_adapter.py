@@ -10,6 +10,7 @@ După fiecare apel salvăm: sponsorizari_noi (nu se mai returnează, decizia 1),
 fara_continuitate_zile (înlocuiește contorul), plus statusul fiecărui telefon pentru /admin, /graf.json, /phone.
 """
 import asyncio
+import json
 import threading
 import time
 
@@ -87,6 +88,9 @@ def recalculeaza() -> dict:
         if hasattr(rez, "fara_continuitate_zile"):
             db.seteaza_fara_continuitate(rez.fara_continuitate_zile)
 
+        harta = {p: rez.identitate_a.get(p, p) for p in rez.identitate_a}
+        if db.get_meta("identitate_a") != json.dumps(harta, sort_keys=True):
+            db.seteaza_identitati(harta)          # pentru atestare: un om = o identitate, oricâte telefoane
         verif = db.toti_verificatii()
         coduri_vechi = db.coduri_reguli()
         status_tel, statusuri, coduri_noi, decizii = {}, {}, {}, []

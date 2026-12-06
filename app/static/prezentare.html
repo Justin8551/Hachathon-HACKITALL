@@ -3,179 +3,171 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ești uman? · sala live</title>
+<title>Ești uman? · sala, live</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root {
-    --fundal: #0b0d12; --card: #141821; --linie: #262c3a; --text: #eef1f6; --stins: #8b93a7;
-    --gri: #6b7280; --partial: #d69e2e; --deplin: #38a169; --respins: #e53e3e; --info: #4f8cff; --alerta: #f6ad55;
+    --text: #eceaf6; --stins: #9a96b4; --linie: rgba(150, 130, 255, 0.16); --card: rgba(16, 15, 28, 0.82);
+    --gri: #7c8296; --partial: #f0b429; --deplin: #3dd68c; --respins: #ff5c6c; --mov: #8b7bff; --alerta: #ffb547;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--fundal); color: var(--text);
-               font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  body { display: grid; grid-template-rows: auto 1fr; gap: 1.4vh; padding: 2vh 2.2vw; overflow: hidden; }
+  html, body { margin: 0; height: 100%; color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body {
+    background: radial-gradient(1200px 700px at 30% 10%, #241b4f 0%, transparent 60%),
+                radial-gradient(900px 600px at 95% 100%, #1b1240 0%, transparent 55%), #07060d;
+    display: grid; grid-template-rows: auto 1fr; gap: 1.6vh; padding: 2.4vh 2.2vw 2.2vh; overflow: hidden;
+  }
 
-  header { display: flex; align-items: baseline; justify-content: space-between; }
-  .titlu { font-size: 2.8vw; font-weight: 700; letter-spacing: -0.02em; }
-  .titlu span { color: var(--stins); font-weight: 400; }
-  .ceas { font-size: 2vw; font-variant-numeric: tabular-nums; }
-  .ceas small { color: var(--stins); font-size: 0.95vw; margin-left: 0.8vw; }
+  /* sus: titlu + cifrele, pe un singur rând */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 2vw; }
+  .titlu .sus { font-family: var(--mono); font-size: 0.85vw; letter-spacing: 0.35em; color: var(--stins); text-transform: uppercase; }
+  .titlu .sus .live { color: var(--respins); }
+  .titlu .sus .live::before { content: "●"; margin-right: 0.4em; animation: clipeste 1.4s infinite; }
+  @keyframes clipeste { 50% { opacity: 0.25; } }
+  .titlu { white-space: nowrap; }
+  .titlu h1 { margin: 0.4vh 0 0; font-size: 2.2vw; font-weight: 700; letter-spacing: -0.03em; }
+  .titlu h1 span { color: var(--stins); font-weight: 400; }
+  .cifre { display: flex; gap: 0.9vw; align-items: stretch; }
+  .cifra { background: var(--card); border: 1px solid var(--linie); border-radius: 0.9vw; padding: 1vh 1vw; min-width: 6.6vw; }
+  .cifra .et { white-space: nowrap; font-family: var(--mono); font-size: 0.62vw; letter-spacing: 0.12em; text-transform: uppercase; color: var(--stins); }
+  .cifra .nr { font-size: 2.6vw; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .cifra.mare { min-width: 9vw; } .cifra.mare .nr { font-size: 3.2vw; }
+  .cifra .punct { display: inline-block; width: 0.55vw; height: 0.55vw; border-radius: 50%; margin-right: 0.35vw; vertical-align: 0.15vw; }
 
-  main { display: grid; grid-template-columns: 2.2fr 1fr; gap: 1.4vw; min-height: 0; }
-  .stanga { display: grid; grid-template-rows: auto 1fr auto; gap: 1.4vh; min-height: 0; }
-  .dreapta { display: grid; grid-template-rows: auto 1fr; gap: 1.4vh; min-height: 0; }
-  .card { background: var(--card); border: 1px solid var(--linie); border-radius: 1.1vw; padding: 1.6vh 1.4vw; min-height: 0; }
-  .eticheta { color: var(--stins); font-size: 0.95vw; text-transform: uppercase; letter-spacing: 0.12em; }
+  main { display: grid; grid-template-columns: 1fr 23vw; gap: 1.4vw; min-height: 0; }
+  .card { background: var(--card); border: 1px solid var(--linie); border-radius: 1.2vw; backdrop-filter: blur(6px); min-height: 0; }
 
-  /* rândul de sus: cifrele mari + bara de încredere */
-  .sus { display: grid; grid-template-columns: auto auto 1fr; gap: 2.4vw; align-items: center; }
-  .mare { font-size: 5.4vw; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-  .verde { color: var(--deplin); }
-  .bara { display: flex; height: 3vh; border-radius: 0.7vw; overflow: hidden; margin: 1vh 0 1vh; background: #0f1219; }
-  .bara div { transition: flex-grow 0.8s ease; min-width: 0; }
-  .legenda { display: flex; flex-wrap: wrap; gap: 0.6vh 1.6vw; font-size: 1.15vw; font-variant-numeric: tabular-nums; }
-  .legenda b { font-size: 1.6vw; margin-right: 0.3vw; }
-  .punct { display: inline-block; width: 0.85vw; height: 0.85vw; border-radius: 50%; margin-right: 0.4vw; vertical-align: middle; }
+  /* graful */
+  .graf { position: relative; overflow: hidden; }
+  .graf canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .graf .colt { position: absolute; left: 1.4vw; top: 1.6vh; font-family: var(--mono); font-size: 0.72vw; letter-spacing: 0.22em;
+                text-transform: uppercase; color: var(--stins); pointer-events: none; }
+  .graf .gol { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+               color: var(--stins); font-size: 1.6vw; gap: 1vh; pointer-events: none; }
+  .graf .gol b { color: var(--text); font-size: 2.2vw; }
+  .graf .jos { position: absolute; left: 1.2vw; right: 1.2vw; bottom: 1.4vh; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+               gap: 1vw; pointer-events: none; }
+  .legenda { display: flex; gap: 1vw; white-space: nowrap; font-size: 0.82vw; color: var(--stins); background: rgba(7, 6, 13, 0.7);
+             border: 1px solid var(--linie); border-radius: 2vw; padding: 0.6vh 1vw; }
+  .legenda i { display: inline-block; width: 0.6vw; height: 0.6vw; border-radius: 50%; margin-right: 0.35vw; vertical-align: 0.05vw; }
+  .legenda .lin { width: 1.4vw; height: 0; border-radius: 0; border-top: 2px dashed var(--respins); vertical-align: 0.25vw; }
+  .legenda .rad { background: transparent; border: 2px solid #fff; }
+  .metrici { display: flex; gap: 1.1vw; white-space: nowrap; font-family: var(--mono); font-size: 0.78vw; color: var(--stins); background: rgba(7, 6, 13, 0.7);
+             border: 1px solid var(--linie); border-radius: 2vw; padding: 0.6vh 1vw; }
+  .metrici b { color: var(--text); font-weight: 700; }
+  .metrici .r { color: var(--respins); } .metrici .v { color: var(--deplin); }
 
-  /* graful sălii */
-  .graf { position: relative; display: flex; flex-direction: column; padding-bottom: 1vh; }
-  .graf canvas { flex: 1; width: 100%; min-height: 0; display: block; }
-  .graf .gol { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-               color: var(--stins); font-size: 1.6vw; pointer-events: none; }
-  .graf .legenda-graf { position: absolute; left: 1.4vw; bottom: 1.2vh; display: flex; gap: 1.4vw; font-size: 0.9vw; color: var(--stins); }
-  .linie-mostra { display: inline-block; width: 1.6vw; height: 0; border-top: 2px solid rgba(238,241,246,0.55); vertical-align: middle; margin-right: 0.4vw; }
-  .linie-mostra.rosie { border-top: 2px dashed var(--respins); }
-  .inel-mostra { display: inline-block; width: 0.9vw; height: 0.9vw; border-radius: 50%; border: 2px solid #fff; vertical-align: middle; margin-right: 0.4vw; }
+  /* dreapta: QR mare + ultimele evenimente */
+  .dreapta { display: grid; grid-template-rows: auto 1fr; gap: 1.4vw; min-height: 0; }
+  .qr { padding: 1.8vh 1.4vw; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.2vh; }
+  .qr .et { font-family: var(--mono); font-size: 0.75vw; letter-spacing: 0.3em; text-transform: uppercase; color: var(--mov); }
+  .qr .chemare { font-size: 1.55vw; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+  #qr { background: #fff; padding: 0.9vw; border-radius: 1vw; line-height: 0; box-shadow: 0 0 4vw rgba(139, 123, 255, 0.35); }
+  #qr img, #qr canvas { width: 18vw !important; height: 18vw !important; image-rendering: pixelated; }
+  .qr .pasi { font-size: 0.95vw; color: var(--stins); line-height: 1.5; }
+  .qr .pasi b { color: var(--text); }
+  .qr .link { font-family: var(--mono); font-size: 0.7vw; color: var(--stins); word-break: break-all; }
+  .qr .link.rau { color: var(--alerta); }
 
-  .placi { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1vw; }
-  .placa { padding: 1.2vh 1.1vw; }
-  .placa .nr { font-size: 2.8vw; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
-  .placa .sub { color: var(--stins); font-size: 0.85vw; margin-top: 0.3vh; }
-
-  .qr { display: flex; gap: 1.1vw; align-items: center; }
-  #qr { background: #fff; padding: 0.6vw; border-radius: 0.7vw; line-height: 0; flex: none; }
-  #qr img, #qr canvas { width: 8.5vw !important; height: 8.5vw !important; }
-  .qr .text { font-size: 1.35vw; font-weight: 600; line-height: 1.25; }
-  .qr .link { color: var(--stins); font-size: 0.85vw; word-break: break-all; margin-top: 0.6vh; }
-
-  .flux { display: flex; flex-direction: column; overflow: hidden; }
-  .flux ul { list-style: none; margin: 1vh 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.9vh; overflow: hidden; }
-  .flux li { font-size: 1.2vw; line-height: 1.3; padding: 0.9vh 0.8vw; border-left: 0.3vw solid var(--info);
-             background: #10141c; border-radius: 0.4vw; animation: intra 0.5s ease; }
-  .flux li .ora { color: var(--stins); font-size: 0.85vw; font-variant-numeric: tabular-nums; margin-right: 0.5vw; }
-  .flux li .n { color: var(--stins); font-size: 0.95vw; margin-left: 0.4vw; }
-  .flux li.bun { border-color: var(--deplin); } .flux li.rau { border-color: var(--respins); }
-  .flux li.alerta { border-color: var(--partial); } .flux li.info { border-color: var(--info); }
-  @keyframes intra { from { opacity: 0; transform: translateX(1vw); } to { opacity: 1; transform: none; } }
+  .flux { padding: 1.6vh 1.2vw; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .flux .et { font-family: var(--mono); font-size: 0.72vw; letter-spacing: 0.22em; text-transform: uppercase; color: var(--stins); }
+  .flux ul { list-style: none; margin: 1vh 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.8vh; overflow: hidden; }
+  .flux li { font-size: 0.95vw; line-height: 1.3; padding: 0.8vh 0.8vw; border-left: 3px solid var(--mov); background: rgba(255, 255, 255, 0.03);
+             border-radius: 0.4vw; animation: intra 0.5s ease; }
+  .flux li .ora { font-family: var(--mono); color: var(--stins); font-size: 0.7vw; display: block; margin-bottom: 0.2vh; }
+  .flux li .n { color: var(--stins); font-size: 0.8vw; margin-left: 0.3vw; }
+  .flux li.bun { border-color: var(--deplin); } .flux li.rau { border-color: var(--respins); } .flux li.alerta { border-color: var(--alerta); }
+  @keyframes intra { from { opacity: 0; transform: translateY(-0.6vh); } to { opacity: 1; transform: none; } }
 
   .schimbat { animation: puls 0.9s ease; }
-  @keyframes puls { 0% { color: #fff; text-shadow: 0 0 2vw rgba(255,255,255,0.7); } 100% { text-shadow: none; } }
+  @keyframes puls { 0% { color: #fff; text-shadow: 0 0 1.6vw rgba(255,255,255,0.8); } 100% { text-shadow: none; } }
 
-  #provocare { position: fixed; left: 2.2vw; right: 2.2vw; top: 1vh; z-index: 5;
-               background: linear-gradient(90deg, #7a1c1c, #a8551a); border: 2px solid var(--alerta); border-radius: 1vw;
-               padding: 1.2vh 1.8vw; font-size: 1.8vw; font-weight: 700; box-shadow: 0 1vh 4vh rgba(0,0,0,0.6);
-               display: flex; gap: 1.4vw; align-items: center; justify-content: space-between; }
+  #provocare { position: fixed; left: 2.2vw; right: 2.2vw; top: 2vh; z-index: 5; display: flex; gap: 1.4vw; align-items: center;
+               justify-content: space-between; background: linear-gradient(90deg, #6e1a2a, #a5521c); border: 2px solid var(--alerta);
+               border-radius: 1vw; padding: 1.4vh 1.8vw; font-size: 1.8vw; font-weight: 700; box-shadow: 0 1vh 5vh rgba(0,0,0,0.6); }
   #provocare .sec { font-size: 3vw; font-variant-numeric: tabular-nums; }
   #provocare .mic { display: block; font-size: 1vw; font-weight: 400; opacity: 0.85; }
 
-  #ecran-complet { position: fixed; right: 1vw; bottom: 1vh; background: #222838; color: var(--stins);
-                   border: 1px solid var(--linie); border-radius: 0.6vw; padding: 0.6vh 0.8vw; font-size: 0.9vw; cursor: pointer; }
-  #spre-oras { position: fixed; right: 7.5vw; bottom: 1vh; background: #222838; color: var(--text); text-decoration: none;
-               border: 1px solid #5b4bb7; border-radius: 0.6vw; padding: 0.6vh 0.9vw; font-size: 0.9vw; }
-  #spre-oras:hover { background: #2d2560; }
-  #stare { position: fixed; left: 1vw; bottom: 0.6vh; color: var(--stins); font-size: 0.85vw; }
+  #butoane-jos { position: fixed; right: 1vw; bottom: 0.8vh; display: flex; gap: 0.5vw; z-index: 6; opacity: 0.55; transition: opacity 0.2s; }
+  #butoane-jos:hover { opacity: 1; }
+  #butoane-jos a, #butoane-jos button { background: rgba(16, 15, 28, 0.9); color: var(--text); text-decoration: none; cursor: pointer;
+               border: 1px solid var(--linie); border-radius: 0.6vw; padding: 0.5vh 0.8vw; font-size: 0.8vw; font-family: inherit; }
+  #stare { position: fixed; left: 1vw; bottom: 0.6vh; color: var(--alerta); font-size: 0.85vw; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
-  <div class="titlu">Ești uman? <span>· sala, live</span></div>
-  <div class="ceas">ziua <b id="zi">0</b> · <span id="ora">07</span>:00<small id="motor"></small></div>
+  <div class="titlu">
+    <div class="sus"><span class="live">Sala · live</span> · ziua <span id="zi">0</span><span id="motor" hidden></span></div>
+    <h1>Ești uman? <span>Sala, verificată de oameni.</span></h1>
+  </div>
+  <div class="cifre">
+    <div class="cifra mare"><div class="et">În rețea</div><div class="nr" id="oameni">0</div></div>
+    <div class="cifra mare"><div class="et">Verificați</div><div class="nr" id="verificati" style="color:var(--deplin)">0</div></div>
+    <div class="cifra"><div class="et"><i class="punct" style="background:var(--deplin)"></i>Deplin</div><div class="nr" id="n-deplin">0</div></div>
+    <div class="cifra"><div class="et"><i class="punct" style="background:var(--partial)"></i>În probă</div><div class="nr" id="n-partial">0</div></div>
+    <div class="cifra"><div class="et"><i class="punct" style="background:var(--gri)"></i>Neverificați</div><div class="nr" id="n-gri">0</div></div>
+    <div class="cifra"><div class="et"><i class="punct" style="background:var(--respins)"></i>Respinși</div><div class="nr" id="n-respins">0</div></div>
+  </div>
 </header>
 
 <main>
-  <section class="stanga">
-    <div class="card sus">
-      <div>
-        <div class="eticheta">Oameni în rețea</div>
-        <div class="mare" id="oameni">0</div>
+  <section class="card graf">
+    <canvas id="graf"></canvas>
+    <div class="colt">Rețeaua din sală · o linie = o întâlnire semnată de ambele telefoane</div>
+    <div class="gol" id="graf-gol"><b>Sala e goală, deocamdată.</b>Scanează codul din dreapta și intră primul.</div>
+    <div class="jos">
+      <div class="legenda">
+        <span><i style="background:var(--deplin)"></i>deplin</span>
+        <span><i style="background:var(--partial)"></i>în probă</span>
+        <span><i style="background:var(--gri)"></i>neverificat</span>
+        <span><i style="background:var(--respins)"></i>respins</span>
+        <span><i class="rad"></i>rădăcină</span>
+        <span><i class="lin"></i>falsă</span>
       </div>
-      <div>
-        <div class="eticheta">Verificați de alți oameni</div>
-        <div class="mare verde" id="verificati">0</div>
+      <div class="metrici">
+        <span>întâlniri <b id="intalniri">0</b></span>
+        <span>falsuri <b class="r" id="false">0</b></span>
+        <span>boți opriți <b class="r" id="boti">0</b></span>
+        <span>provocări <b class="v" id="p-trecute">0</b>/<b class="r" id="p-esuate">0</b></span>
+        <span>agenți AI <b class="v" id="a-actiuni">0</b>/<b class="r" id="a-oprite">0</b></span>
       </div>
-      <div>
-        <div class="eticheta">Încrederea în sală</div>
-        <div class="bara">
-          <div id="b-deplin" style="background:var(--deplin)"></div>
-          <div id="b-partial" style="background:var(--partial)"></div>
-          <div id="b-gri" style="background:var(--gri)"></div>
-          <div id="b-respins" style="background:var(--respins)"></div>
-        </div>
-        <div class="legenda">
-          <span><i class="punct" style="background:var(--deplin)"></i><b id="n-deplin">0</b>deplin</span>
-          <span><i class="punct" style="background:var(--partial)"></i><b id="n-partial">0</b>în probă</span>
-          <span><i class="punct" style="background:var(--gri)"></i><b id="n-gri">0</b>neverificați</span>
-          <span><i class="punct" style="background:var(--respins)"></i><b id="n-respins">0</b>respinși</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="card graf">
-      <div class="eticheta">Rețeaua din sală · fiecare linie = o întâlnire semnată de ambele telefoane</div>
-      <canvas id="graf"></canvas>
-      <div class="gol" id="graf-gol">Scanează codul și intră primul în rețea</div>
-      <div class="legenda-graf">
-        <span><i class="inel-mostra"></i>rădăcină (garantată de echipă)</span>
-        <span><i class="linie-mostra"></i>întâlnire semnată</span>
-        <span><i class="linie-mostra rosie"></i>întâlnire falsă, respinsă</span>
-      </div>
-      <div id="provocare" hidden>
-        <div>PROVOCARE · <span id="pv-grup"></span>
-          <span class="mic">Un om sau mai mulți? Fiecare telefon are nevoie de alt martor, în același minut.</span></div>
-        <div class="sec" id="pv-sec">60</div>
-      </div>
-    </div>
-
-    <div class="placi">
-      <div class="card placa"><div class="eticheta">Întâlniri</div><div class="nr" id="intalniri">0</div>
-        <div class="sub">semnate de ambele telefoane</div></div>
-      <div class="card placa"><div class="eticheta">Falsuri</div><div class="nr" id="false" style="color:var(--respins)">0</div>
-        <div class="sub">întâlniri false, respinse</div></div>
-      <div class="card placa"><div class="eticheta">Boți</div><div class="nr" id="boti" style="color:var(--respins)">0</div>
-        <div class="sub">opriți la intrare</div></div>
-      <div class="card placa"><div class="eticheta">Provocări</div>
-        <div class="nr"><span id="p-trecute" class="verde">0</span><span style="color:var(--stins)"> / </span><span id="p-esuate" style="color:var(--respins)">0</span></div>
-        <div class="sub">oameni diferiți / același corp</div></div>
-      <div class="card placa"><div class="eticheta">Agenți AI</div>
-        <div class="nr"><span id="a-actiuni" class="verde">0</span><span style="color:var(--stins)"> / </span><span id="a-oprite" style="color:var(--respins)">0</span></div>
-        <div class="sub">acțiuni cu om garant / oprite</div></div>
     </div>
   </section>
 
   <section class="dreapta">
     <div class="card qr">
+      <div class="et">Intră și tu</div>
+      <div class="chemare">Scanează. Apoi lovește-ți telefonul de al vecinului.</div>
       <div id="qr"></div>
-      <div>
-        <div class="text">Intră și tu:<br>scanează, apoi lovește-ți telefonul de al vecinului</div>
-        <div class="link" id="link"></div>
-      </div>
+      <div class="pasi"><b>1.</b> scanează codul &nbsp;·&nbsp; <b>2.</b> bifează „buletin”<br><b>3.</b> atinge-te cu doi oameni verificați</div>
+      <div class="link" id="link"></div>
     </div>
     <div class="card flux">
-      <div class="eticheta">Acum, în sală</div>
+      <div class="et">Acum, în sală</div>
       <ul id="flux"></ul>
     </div>
   </section>
 </main>
 
-<a id="spre-oras" href="/demo">← Orașul simulat</a>
-<button id="ecran-complet">ecran complet</button>
+<div id="provocare" hidden>
+  <div>PROVOCARE · <span id="pv-grup"></span>
+    <span class="mic">Un om sau mai mulți? Fiecare telefon are nevoie de alt martor, în același minut.</span></div>
+  <div class="sec" id="pv-sec">60</div>
+</div>
+
+<div id="butoane-jos">
+  <a id="spre-oras" href="/demo">← Orașul simulat (O)</a>
+  <button id="ecran-complet">ecran complet (F)</button>
+</div>
 <div id="stare"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const CULORI = { gri: "#6b7280", partial: "#d69e2e", deplin: "#38a169", respins: "#e53e3e" };
+const CULORI = { gri: "#7c8296", partial: "#f0b429", deplin: "#3dd68c", respins: "#ff5c6c" };
 const vechi = {};
 
 function pune(id, val) {
@@ -191,26 +183,30 @@ async function actualizeazaLink() {
   try { link = await fetch("/prezentare/link", { cache: "no-store" }).then((r) => r.json()); } catch (e) {}
   if (link.url === intrare) return;
   intrare = link.url;
-  $("link").textContent = intrare + (/local/.test(link.sursa) ? "  ⚠ " + link.sursa : "");
+  const local = /local/.test(link.sursa);
+  $("link").textContent = intrare.replace(/^https?:\/\//, "") + (local ? "  ⚠ " + link.sursa : "");
+  $("link").className = "link" + (local ? " rau" : "");
   $("qr").innerHTML = "";
-  try { new QRCode($("qr"), { text: intrare, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M }); }
+  try { new QRCode($("qr"), { text: intrare, width: 640, height: 640, correctLevel: QRCode.CorrectLevel.M }); }
   catch (e) { $("qr").hidden = true; }
 }
 actualizeazaLink();
 setInterval(actualizeazaLink, 10000);
 
-$("ecran-complet").onclick = () => document.documentElement.requestFullscreen?.();
-document.addEventListener("fullscreenchange", () => { $("ecran-complet").hidden = !!document.fullscreenElement; });
-// tasta O = înapoi la orașul simulat (/demo), fără să cauți butonul pe scenă
-document.addEventListener("keydown", (e) => { if (e.key === "o" || e.key === "O") location.href = "/demo"; });
+const ecranComplet = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+$("ecran-complet").onclick = ecranComplet;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "o" || e.key === "O") location.href = "/demo";      // înapoi la orașul simulat
+  if (e.key === "f" || e.key === "F") ecranComplet();
+});
 
-// ---------- graful sălii: simulare de forțe simplă, fără biblioteci (merge lejer până la ~200 de telefoane) ----------
+// ---------- graful sălii: simulare de forțe, fără biblioteci (merge lejer până la ~200 de telefoane) ----------
 const canvas = $("graf"), ctx = canvas.getContext("2d");
-const noduri = new Map();          // id -> {x, y, vx, vy, label, status, radacina, nascut}
+const noduri = new Map();          // id -> {x, y, vx, vy, label, status, radacina, nascut, schimbat}
 let muchii = [];                   // {a, b, kind, nascut}
-let cheiMuchii = new Set();
+let muchiiVechi = new Map();
 let provocati = new Set();
-let caldura = 1;                   // cât de tare se mișcă (crește când apare ceva nou)
+let caldura = 1;
 let L = 0, H = 0, dpr = 1;
 
 function redimensioneaza() {
@@ -223,51 +219,52 @@ function redimensioneaza() {
 }
 new ResizeObserver(redimensioneaza).observe(canvas);
 
+// zona utilă (fără colțul cu titlul de sus și legenda de jos)
+const SUS = () => 44, JOS = () => 84;
+
 function razaNod() {
-  const n = noduri.size;
-  const baza = Math.min(L, H) || 400;
-  return Math.max(5, Math.min(baza * 0.045, baza * 0.32 / Math.sqrt(Math.max(1, n))));
+  const n = Math.max(1, noduri.size);
+  const util = Math.min(L, H - SUS() - JOS()) || 400;
+  return Math.max(6, Math.min(util * 0.032, util * 0.3 / Math.sqrt(n)));
 }
 
 function actualizeazaGraf(g, active) {
   const acum = performance.now();
   const ids = new Set(g.nodes.map((n) => n.id));
   for (const id of [...noduri.keys()]) if (!ids.has(id)) noduri.delete(id);
-  // vecinii, ca un telefon nou să apară lângă cine l-a atins
   const vecin = {};
   for (const e of g.edges) { vecin[e.a] = vecin[e.a] || e.b; vecin[e.b] = vecin[e.b] || e.a; }
   for (const n of g.nodes) {
     let v = noduri.get(n.id);
     if (!v) {
       const langa = noduri.get(vecin[n.id]);
-      const unghi = Math.random() * Math.PI * 2, d = langa ? 30 : Math.min(L, H) * 0.25 * Math.random();
-      v = { x: (langa ? langa.x : L / 2) + Math.cos(unghi) * d, y: (langa ? langa.y : H / 2) + Math.sin(unghi) * d,
+      const unghi = Math.random() * Math.PI * 2, d = langa ? 40 : Math.min(L, H) * 0.25 * Math.random();
+      v = { x: (langa ? langa.x : L / 2) + Math.cos(unghi) * d, y: (langa ? langa.y : (H + SUS() - JOS()) / 2) + Math.sin(unghi) * d,
             vx: 0, vy: 0, nascut: acum };
       noduri.set(n.id, v); caldura = 1;
     }
     if (v.status && v.status !== n.status) v.schimbat = acum;
     v.label = n.label || n.id; v.status = n.status; v.radacina = n.radacina;
   }
-  const chei = new Set();
   muchii = g.edges.filter((e) => noduri.has(e.a) && noduri.has(e.b)).map((e) => {
-    const k = e.kind + ":" + e.a + ":" + e.b; chei.add(k);
-    const noua = !cheiMuchii.has(k);
-    if (noua) caldura = Math.max(caldura, 0.8);
-    return { ...e, nascut: noua ? acum : 0 };
-  }).map((e) => { const vechea = muchiiVechi.get(e.kind + ":" + e.a + ":" + e.b); return vechea ? { ...e, nascut: vechea.nascut } : e; });
+    const k = e.kind + ":" + e.a + ":" + e.b;
+    const v = muchiiVechi.get(k);
+    if (!v) caldura = Math.max(caldura, 0.8);
+    return { ...e, nascut: v ? v.nascut : acum };
+  });
   muchiiVechi = new Map(muchii.map((e) => [e.kind + ":" + e.a + ":" + e.b, e]));
-  cheiMuchii = chei;
   provocati = new Set(active.flatMap((p) => p.ids || []));
   $("graf-gol").hidden = noduri.size > 0;
 }
-let muchiiVechi = new Map();
 
 function pas() {
   const lista = [...noduri.values()];
   const n = lista.length;
+  const sus = SUS(), jos = JOS();
+  const cx = L / 2, cy = (H + sus - jos) / 2;
   if (n && caldura > 0.02) {
     const r = razaNod();
-    const dorit = Math.max(r * 4, Math.min(Math.min(L, H) * 0.4, Math.sqrt((L * H) / Math.max(n, 1)) * 0.72));
+    const dorit = Math.max(r * 4.2, Math.min(Math.min(L, H) * 0.4, Math.sqrt((L * (H - sus - jos)) / Math.max(n, 1)) * 0.75));
     const respingere = dorit * dorit * 0.9;
     for (let i = 0; i < n; i++) {
       const a = lista[i];
@@ -276,8 +273,7 @@ function pas() {
         let dx = a.x - b.x, dy = a.y - b.y; let d2 = dx * dx + dy * dy;
         if (d2 < 0.01) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 0.25; }
         const d = Math.sqrt(d2), f = Math.min(respingere / d2, 40);
-        const fx = (dx / d) * f, fy = (dy / d) * f;
-        a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
+        a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
       }
     }
     for (const e of muchii) {
@@ -288,10 +284,11 @@ function pas() {
       a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
     }
     for (const v of lista) {
-      v.vx += (L / 2 - v.x) * 0.003; v.vy += (H / 2 - v.y) * 0.007;      // gravitație spre centru
+      v.vx += (cx - v.x) * 0.003; v.vy += (cy - v.y) * 0.007;
       v.vx *= 0.82; v.vy *= 0.82;
       v.x += v.vx * caldura; v.y += v.vy * caldura;
-      v.x = Math.max(r + 6, Math.min(L - r - 6, v.x)); v.y = Math.max(r + 8, Math.min(H - r - 30, v.y));
+      v.x = Math.max(r + 10, Math.min(L - r - 10, v.x));
+      v.y = Math.max(sus + r + 4, Math.min(H - jos - r - 18, v.y));
     }
     caldura *= 0.995;
   }
@@ -303,47 +300,55 @@ function deseneaza() {
   const acum = performance.now();
   ctx.clearRect(0, 0, L, H);
   const r = razaNod();
+  // muchiile
   for (const e of muchii) {
     const a = noduri.get(e.a), b = noduri.get(e.b);
     if (!a || !b) continue;
     const varsta = acum - e.nascut;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
     if (e.kind === "respins") {
-      ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(229,62,62,0.85)"; ctx.lineWidth = 2;
+      ctx.setLineDash([7, 6]); ctx.strokeStyle = "rgba(255,92,108,0.9)"; ctx.lineWidth = 2; ctx.shadowBlur = 0;
     } else {
       ctx.setLineDash([]);
-      const nou = e.nascut && varsta < 2500;
-      ctx.strokeStyle = nou ? `rgba(255,255,255,${0.95 - varsta / 2500 * 0.45})` : "rgba(238,241,246,0.45)";
-      ctx.lineWidth = nou ? 4 : Math.max(1.5, r * 0.18);
+      const nou = varsta < 2500;
+      ctx.strokeStyle = nou ? `rgba(200,190,255,${0.95 - (varsta / 2500) * 0.5})` : "rgba(170,160,230,0.42)";
+      ctx.lineWidth = nou ? 4 : Math.max(1.5, r * 0.16);
+      ctx.shadowColor = "rgba(139,123,255,0.8)"; ctx.shadowBlur = nou ? 14 : 0;
     }
     ctx.stroke();
   }
-  ctx.setLineDash([]);
-  const cuNume = noduri.size <= 60;
-  ctx.font = `600 ${Math.max(11, Math.min(18, r * 0.9))}px system-ui, sans-serif`;
-  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.setLineDash([]); ctx.shadowBlur = 0;
+  // nodurile
   for (const [id, v] of noduri) {
     const varsta = acum - v.nascut;
-    const s = varsta < 600 ? 0.3 + 0.7 * Math.sin((varsta / 600) * Math.PI / 2) * 1.15 : 1;
-    const rr = r * Math.min(s, 1.15);
-    if (provocati.has(id)) {                                    // în provocare: inel portocaliu care pulsează
+    const rr = r * (varsta < 600 ? Math.min(1.15, 0.3 + 0.85 * Math.sin((varsta / 600) * Math.PI / 2)) : 1);
+    const c = CULORI[v.status] || CULORI.gri;
+    if (provocati.has(id)) {
       const p = (Math.sin(acum / 180) + 1) / 2;
-      ctx.beginPath(); ctx.arc(v.x, v.y, rr + 6 + p * 8, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(246,173,85,${0.5 + p * 0.5})`; ctx.lineWidth = 4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(v.x, v.y, rr + 6 + p * 9, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255,181,71,${0.45 + p * 0.55})`; ctx.lineWidth = 4; ctx.stroke();
     }
-    if (v.schimbat && acum - v.schimbat < 1500) {               // statusul tocmai s-a schimbat: undă
-      const t = (acum - v.schimbat) / 1500;
-      ctx.beginPath(); ctx.arc(v.x, v.y, rr + t * rr * 2.5, 0, Math.PI * 2);
+    if (v.schimbat && acum - v.schimbat < 1600) {
+      const t = (acum - v.schimbat) / 1600;
+      ctx.beginPath(); ctx.arc(v.x, v.y, rr + t * rr * 2.8, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(255,255,255,${1 - t})`; ctx.lineWidth = 3; ctx.stroke();
     }
     ctx.beginPath(); ctx.arc(v.x, v.y, rr, 0, Math.PI * 2);
-    ctx.fillStyle = CULORI[v.status] || CULORI.gri; ctx.fill();
-    if (v.radacina) { ctx.lineWidth = Math.max(2, rr * 0.22); ctx.strokeStyle = "#ffffff"; ctx.stroke(); }
-    if (cuNume) {
-      const y = v.y + rr + (provocati.has(id) ? 16 : 5);
-      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(11,13,18,0.9)"; ctx.strokeText(v.label, v.x, y);
-      ctx.fillStyle = "rgba(238,241,246,0.95)"; ctx.fillText(v.label, v.x, y);
-    }
+    ctx.shadowColor = c; ctx.shadowBlur = v.status === "gri" ? 0 : rr * 0.9;
+    const grad = ctx.createRadialGradient(v.x - rr * 0.35, v.y - rr * 0.35, rr * 0.1, v.x, v.y, rr);
+    grad.addColorStop(0, "#ffffff55"); grad.addColorStop(0.35, c); grad.addColorStop(1, c);
+    ctx.fillStyle = grad; ctx.fill(); ctx.shadowBlur = 0;
+    if (v.radacina) { ctx.lineWidth = Math.max(2, rr * 0.2); ctx.strokeStyle = "#ffffff"; ctx.stroke(); }
+  }
+  // numele: mereu vizibile, cu contur închis ca să se citească peste linii
+  const marime = Math.round(Math.max(10, Math.min(20, r * 0.95)));
+  ctx.font = `600 ${marime}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
+  for (const [id, v] of noduri) {
+    const y = v.y + r + (provocati.has(id) ? 15 : 5);
+    const text = (v.label.length > 16 ? v.label.slice(0, 15) + "…" : v.label) + (v.radacina ? " ★" : "");
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(7,6,13,0.92)"; ctx.strokeText(text, v.x, y);
+    ctx.fillStyle = v.status === "respins" ? "#ffb3bb" : "rgba(236,234,246,0.96)"; ctx.fillText(text, v.x, y);
   }
 }
 requestAnimationFrame(pas);
@@ -356,13 +361,10 @@ async function actualizeaza() {
       fetch("/prezentare.json", { cache: "no-store" }).then((r) => r.json()),
       fetch("/graf.json", { cache: "no-store" }).then((r) => r.json()),
     ]);
-    pune("zi", d.zi); $("ora").textContent = String(d.ora).padStart(2, "0");
+    pune("zi", d.zi);
     $("motor").textContent = "motor " + d.motor + (d.provocari_automate ? "" : " · provocări manuale");
     pune("oameni", d.oameni); pune("verificati", d.verificati);
-    for (const k of ["deplin", "partial", "gri", "respins"]) {
-      pune("n-" + k, d.status[k]);
-      $("b-" + k).style.flexGrow = d.status[k];
-    }
+    for (const k of ["deplin", "partial", "gri", "respins"]) pune("n-" + k, d.status[k]);
     pune("intalniri", d.intalniri); pune("false", d.intalniri_false); pune("boti", d.boti_opriti);
     pune("p-trecute", d.provocari.trecute); pune("p-esuate", d.provocari.esuate);
     pune("a-actiuni", d.agenti.actiuni); pune("a-oprite", d.agenti.oprite);
@@ -373,7 +375,7 @@ async function actualizeaza() {
 
     actualizeazaGraf({ nodes: g.nodes.filter((n) => n.kind === "real"), edges: g.edges }, d.provocari.active);
 
-    const html = d.evenimente.map((e) =>
+    const html = d.evenimente.slice(0, 4).map((e) =>
       `<li class="${esc(e.tip)}"><span class="ora">${esc(e.ora)}</span>${esc(e.text)}${e.n > 1 ? `<span class="n">×${e.n}</span>` : ""}</li>`).join("");
     if (html !== ultimFlux) { $("flux").innerHTML = html; ultimFlux = html; }
     $("stare").textContent = "";
