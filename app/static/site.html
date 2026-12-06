@@ -122,7 +122,7 @@ document.addEventListener("keydown", (e) => {
 });
 const STATUS_MINIM = "partial";      // la fel ca în app/verificare.py (STATUS_MINIM)
 const SITE = "Arena 2080", SITE_ID = "arena2080.example", SCOP = "cumpărarea unui bilet (un bilet de om)";
-const STATUS = { deplin: "verificat complet (gov)", partial: "verificat", gri: "neidentificat", respins: "respins de rețea" };
+const STATUS = { deplin: "verificat complet", partial: "verificat", gri: "neidentificat", respins: "respins de rețea" };
 let cod = null, sondaj = null;
 
 async function api(cale, corp) {

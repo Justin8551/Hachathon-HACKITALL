@@ -260,9 +260,9 @@
           <div id="net"></div>
           <div class="boxTitle">ORAȘUL · SIMULAT</div>
           <div id="legend">
-            <span style="--c: var(--gri)">gri</span>
-            <span style="--c: var(--partial)">parțial</span>
-            <span style="--c: var(--deplin)">deplin</span>
+            <span style="--c: var(--gri)">neidentificat</span>
+            <span style="--c: var(--partial)">verificat</span>
+            <span style="--c: var(--deplin)">verificat complet</span>
             <span style="--c: var(--respins)">respins</span>
             <span class="dash">întâlnire respinsă</span>
           </div>
@@ -549,7 +549,7 @@
     if (d) {
       const c = { deplin: 0, partial: 0, respins: 0 };
       for (const n of d.nodes) if (n.status in c) c[n.status]++;
-      dialStats.innerHTML = `${c.deplin} deplin<br>${c.partial} parțial<br>${c.respins} respinși`;
+      dialStats.innerHTML = `${c.deplin} verificați complet<br>${c.partial} verificați<br>${c.respins} respinși`;
     }
   }
   const goDay = z => { z = Math.max(1, Math.min(maxDay, z)); if (z !== curDay) { stop(); showDay(z); } };
@@ -738,9 +738,9 @@
     big.className = "ok";
     document.getElementById("counter").classList.remove("badc");
     document.getElementById("counterSub").innerHTML =
-      `<div class="chips"><span style="--c: var(--deplin)">deplin <b>${c.deplin}</b></span>` +
-      `<span style="--c: var(--partial)">în probă <b>${c.partial}</b></span>` +
-      `<span style="--c: var(--gri)">neverificați <b>${c.gri}</b></span>` +
+      `<div class="chips"><span style="--c: var(--deplin)">verificat complet <b>${c.deplin}</b></span>` +
+      `<span style="--c: var(--partial)">verificat <b>${c.partial}</b></span>` +
+      `<span style="--c: var(--gri)">neidentificați <b>${c.gri}</b></span>` +
       `<span style="--c: var(--respins)">respinși <b>${c.respins}</b></span></div>` +
       `întâlniri semnate: ${semnate} · întâlniri false, respinse: ${false_} · live`;
     document.getElementById("sideLabel").textContent = `SALA · LIVE · ${list.length} ${list.length === 1 ? "OM" : "OAMENI"}`;

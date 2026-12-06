@@ -110,11 +110,11 @@ function ecranPrincipal() {
 }
 
 // ce scrie pe ecran pentru fiecare status (valorile interne rămân gri / partial / deplin / respins)
-const NUME_STATUS = { gri: "neidentificat", partial: "verificat", deplin: "verificat complet (gov)", respins: "respins" };
+const NUME_STATUS = { gri: "neidentificat", partial: "verificat", deplin: "verificat complet", respins: "respins" };
 async function actualizeazaProfil() {
   try {
     const p = await api("/api/profil/" + telefonId);
-    $("status").textContent = p.radacina ? "verificat complet · super" : (NUME_STATUS[p.status] || p.status);
+    $("status").textContent = p.radacina ? "verificat complet (gov)" : (NUME_STATUS[p.status] || p.status);
     $("status").className = "status " + p.status;
     $("nume").textContent = p.label;
     $("nr").textContent = p.nr_intalniri;
@@ -442,7 +442,7 @@ async function arataRezultatSite(cod) {
     try { r = await api("/api/verificare/" + cod + "/rezultat"); } catch (e) { continue; }
     if (r.gata) break;
   }
-  const STATUS = { deplin: "verificat complet (gov)", partial: "verificat", gri: "neidentificat", respins: "respins de rețea" };
+  const STATUS = { deplin: "verificat complet", partial: "verificat", gri: "neidentificat", respins: "respins de rețea" };
   if (!r || !r.gata) { mesajVerif("Site-ul nu a răspuns. Verifică pe ecranul site-ului.", "err"); return; }
   const ok = !!r.ok;
   let titlu, text;
