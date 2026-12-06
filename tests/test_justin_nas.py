@@ -24,7 +24,11 @@ def test_fara_garantie_nasul_asteapta_3_zile():
     assert rules_adapter.recalculeaza()[fin.id] == "gri"
 
 
-def test_cu_doua_garantii_devine_verificat_imediat():
+def test_cu_doua_garantii_devine_verificat_imediat(monkeypatch):
+    if rules_adapter.MOTOR == "tibi":                       # ca pe server: MOD_DEMO=1, rădăcinile scutite
+        from app.rules import constante as C
+        monkeypatch.setattr(C, "MOD_DEMO", True)
+        monkeypatch.setattr(C, "RADACINI_SCUTITE_SPONSOR", True)
     r1, r2, fin = sala()
     assert sorted(p["label"] for p in nas.posibili(fin.id)) == ["R1", "R2"]
     for r in (r1, r2):
