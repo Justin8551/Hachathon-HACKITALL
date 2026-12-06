@@ -182,6 +182,58 @@ def test_R10_Radu_un_singur_nas():
     assert rez.status["Radu"] == "partial"
 
 
+def _radu_cu_un_nas():
+    extra = zilnic("Radu", "Ion", [0, 1, 3]) + zilnic("Radu", "Maria", [0, 4])      # Maria: doar 2 zile
+    extra += zilnic("Radu", "Z", range(7)) + zilnic("Z", "Q", range(7))
+    return Stare(telefoane=tel("Ion", "R2", "R3", "R4", "Maria", "Ana", "Radu", "Z", "Q", fara_buletin=("Radu",)),
+                 intalniri=sat(extra=extra), radacini=set(RADACINI))
+
+
+def test_R10_garantia_de_nas_tine_loc_de_cele_3_zile():
+    stare = _radu_cu_un_nas()
+    assert evaluate(stare, 6).cod["Radu"] == "ASTEAPTA_NASI"
+    stare.garantii_nas = {("Maria", "Radu")}
+    rez = evaluate(stare, 6)
+    assert rez.status["Radu"] == "partial"
+
+
+def test_R10_garantia_e_pe_directie_nas_fin():
+    stare = _radu_cu_un_nas()
+    stare.garantii_nas = {("Radu", "Maria")}                    # invers: nu îl ajută pe Radu
+    assert evaluate(stare, 6).cod["Radu"] == "ASTEAPTA_NASI"
+
+
+def test_R10_garantia_fara_nicio_intalnire_nu_face_nas():
+    stare = _radu_cu_un_nas()
+    stare.garantii_nas = {("R2", "Radu")}                       # R2 și Radu nu s-au întâlnit niciodată
+    assert evaluate(stare, 6).cod["Radu"] == "ASTEAPTA_NASI"
+
+
+def test_R10_garantia_nu_scuteste_cei_doi_nasi():
+    extra = zilnic("Radu", "Ion", [6]) + zilnic("Radu", "Maria", [6])          # 2 martori, dar Ion doar o zi
+    extra += zilnic("Radu", "Z", range(7)) + zilnic("Z", "Q", range(7))
+    stare = Stare(telefoane=tel("Ion", "R2", "R3", "R4", "Maria", "Ana", "Radu", "Z", "Q", fara_buletin=("Radu",)),
+                  intalniri=sat(extra=extra), radacini=set(RADACINI))
+    stare.garantii_nas = {("Maria", "Radu")}                    # un singur naș, chiar garantat
+    assert evaluate(stare, 6).cod["Radu"] == "ASTEAPTA_NASI"
+
+
+def test_R10_garantii_necunoscute_sau_goale_nu_strica_nimic():
+    stare = _radu_cu_un_nas()
+    stare.garantii_nas = {("Nimeni", "Radu"), ("Maria", "Nimeni")}
+    assert evaluate(stare, 6).cod["Radu"] == "ASTEAPTA_NASI"
+
+
+def test_R10_doi_nasi_garantati_fara_zile_ajung():
+    extra = zilnic("Radu", "Ion", [6]) + zilnic("Radu", "Maria", [6])          # o singură zi cu fiecare
+    extra += zilnic("Radu", "Z", range(7)) + zilnic("Z", "Q", range(7))
+    stare = Stare(telefoane=tel("Ion", "R2", "R3", "R4", "Maria", "Ana", "Radu", "Z", "Q", fara_buletin=("Radu",)),
+                  intalniri=sat(extra=extra), radacini=set(RADACINI))
+    assert evaluate(stare, 6).cod["Radu"] == "ASTEAPTA_NASI"
+    stare.garantii_nas = {("Ion", "Radu"), ("Maria", "Radu")}
+    assert evaluate(stare, 6).status["Radu"] == "partial"
+
+
 # ------------------------------------------------------------ decizia 5
 
 def _martor_izolat():
